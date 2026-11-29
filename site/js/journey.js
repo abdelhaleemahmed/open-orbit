@@ -27,7 +27,7 @@ function steps(i, items, technical) {
   if (isChange(i)) {
     const reviewed = Boolean(i.approvals || i.review);
     return [
-      { title: `1 · I send ${i.kind === 'patch' ? 'a patch' : 'a change'}`, sub: technical ? `${ref(i)} · ${i.created_at}` : `sent ${dayText(i.created_at)}`, lit: true },
+      { title: `1 · I send ${i.kind === 'patch' ? 'a patch' : 'a change'}`, sub: technical ? `${ref(i)} · ${i.created_at}` : `sent ${dayText(i.created_at)}`, lit: true , href: i.url },
       { title: '2 · Checked by people', lit: reviewed && i.review !== 'CHANGES_REQUESTED', red: i.review === 'CHANGES_REQUESTED',
         sub: technical ? `review ${i.review ?? 'not reported'} · ${plural(i.approvals ?? 0, 'approval')}`
           : i.review === 'CHANGES_REQUESTED' ? 'changes asked for' : i.approvals ? `${plural(i.approvals, 'approval')} recorded` : 'no approval recorded' },
@@ -45,7 +45,7 @@ function steps(i, items, technical) {
   }
   const fixAdded = fixedBy.filter((x) => x.state === 'merged');
   return [
-    { title: `1 · I report ${i.kind === 'bug' ? 'a bug' : 'an issue'}`, sub: technical ? `#${i.number} · ${i.created_at}` : `reported ${dayText(i.created_at)}`, lit: true },
+    { title: `1 · I report ${i.kind === 'bug' ? 'a bug' : 'an issue'}`, sub: technical ? `#${i.number} · ${i.created_at}` : `reported ${dayText(i.created_at)}`, lit: true , href: i.url },
     { title: '2 · Read by the team', lit: Boolean(i.comments) || Boolean(i.status_text && i.status_text !== 'New'),
       sub: i.status_text ? `status: ${i.status_text}` : i.comments ? `${plural(i.comments, 'comment')}` : 'no answer recorded' },
     { title: '3 · A fix is sent', lit: fixes.length > 0, link: fixes[0],
@@ -66,7 +66,7 @@ export function renderHero(svg, data, groups, focus, view) {
   const merge = items.filter((x) => x.merged_at).map((x) => (Date.parse(x.merged_at) - Date.parse(x.created_at)) / DAY).sort((a, b) => a - b);
   const median = merge.length ? merge[Math.floor((merge.length - 1) / 2)] : null;
   const inWeek = (iso) => iso && end - Date.parse(iso) < 7 * DAY;
-  const list = steps(i, items, technical).map((s) => ({ ...s, href: s.link?.item ? journeyHref(s.link.item) : null }));
+  const list = steps(i, items, technical).map((s) => ({ ...s, href: s.href ?? (s.link?.item ? journeyHref(s.link.item) : null) }));
   const all = items.filter((x) => x.project === i.project);
   const n = (st) => all.filter((x) => x.state === st).length;
   const rel = related(i, items);
@@ -85,7 +85,7 @@ export function renderHero(svg, data, groups, focus, view) {
         ['closed / week', items.filter((x) => x.state === 'closed' && inWeek(x.closed_at)).length], ['open now', items.filter((x) => x.state === 'open').length],
         ['projects', new Set(items.map((x) => x.project)).size], ['trackers', new Set(items.map((x) => x.tracker)).size]],
     } : null,
-    title: technical ? `${ref(i)} ${i.title}` : plainTitle(i.title), reason: focus.reason, steps: list,
+    title: technical ? `${ref(i)} ${i.title}` : plainTitle(i.title), titleHref: i.url, reason: focus.reason, steps: list,
     mates: all.filter((x) => x.id !== i.id).slice(0, 7).map((x) => x.kind !== 'pull_request'),
     hollow: !pr, ring: i.state === 'open' && i.waiting_on === 'author', retried: Boolean(i.checks_retried), closed: i.state === 'closed', badge: 'check',
     strip: { title: `${shortName(i.project).toUpperCase()} · LATEST CONTRIBUTIONS`, empty: '',

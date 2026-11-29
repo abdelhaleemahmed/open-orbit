@@ -71,7 +71,7 @@ export function renderMineHero(svg, data, items, focus, view) {
         ['open from others', data.projects.reduce((n, q) => n + q.others.filter((o) => o.state === 'open' && !o.mine).length, 0)],
         ['projects', data.projects.length]],
     } : null,
-    title: technical ? `${i.number} ${i.title}` : plainTitle(i.title), reason: focus.reason,
+    title: technical ? `${i.number} ${i.title}` : plainTitle(i.title), titleHref: i.url, reason: focus.reason,
     steps: [
       { title: '1 · I write a change', sub: technical ? `${i.number} · ${i.created_at}` : `written ${dayText(i.created_at)}`, lit: true, href: i.url },
       { title: '2 · Checked by people', sub: 'no review recorded for a commit', lit: false },

@@ -151,7 +151,7 @@ function legend(svg, list) {
   }
 }
 
-// m: { brand, chips, tabs, speed (or null), title, reason, steps[6], mates, hollow, ring, retried, closed, badge,
+// m: { brand, chips, tabs, speed (or null), title, titleHref (or null), reason, steps[6], mates, hollow, ring, retried, closed, badge,
 //      strip { title, points, empty }, counts [line, note], xray (or null), headline, legend }
 export function drawHero(svg, m) {
   svg.replaceChildren();
@@ -172,8 +172,10 @@ export function drawHero(svg, m) {
   const bottom = tabs(svg, m.tabs, m.speed ? 1160 : 1860);
   if (m.speed) speed(svg, m.speed);
   const top = Math.max(186, bottom + 34);
-  svg.append(el('text', { x: 56, y: top, fill: '#FFFFFF', 'font-size': 20, 'font-weight': 800 }, m.title.length > 90 ? `${m.title.slice(0, 89)}…` : m.title),
-    el('text', { x: 56, y: top + 24, fill: '#9AA4B2', 'font-size': 14 }, m.reason));
+  // The title links to the contribution's own page on its tracker (pull request, issue, bug or commit).
+  const heading = el('text', { x: 56, y: top, fill: '#FFFFFF', 'font-size': 20, 'font-weight': 800 }, m.title.length > 90 ? `${m.title.slice(0, 89)}…` : m.title);
+  if (m.titleHref) { heading.append(el('title', {}, 'Open it on the tracker')); const a = el('a', { href: m.titleHref }); a.append(heading); svg.append(a); } else svg.append(heading);
+  svg.append(el('text', { x: 56, y: top + 24, fill: '#9AA4B2', 'font-size': 14 }, m.reason));
   flow(svg, m, top);
   if (m.xray) xray(svg, m.xray);
   svg.append(el('text', { x: 960, y: 960, 'text-anchor': 'middle', fill: '#FFFFFF', 'font-size': 34, 'font-weight': 800, 'letter-spacing': -0.5 }, m.headline));
