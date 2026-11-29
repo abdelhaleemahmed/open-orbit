@@ -162,11 +162,11 @@ export function drawHero(svg, m) {
   nebula.append(el('stop', { offset: 0, 'stop-color': '#7C3AED', 'stop-opacity': 0.18 }), el('stop', { offset: 1, 'stop-color': '#7C3AED', 'stop-opacity': 0 }));
   defs.append(bloom, nebula);
   svg.append(defs, el('ellipse', { cx: 1050, cy: 540, rx: 550, ry: 320, fill: 'url(#nebula)' }));
-  const title = el('text', { x: 56, y: 70, fill: '#E8ECF2', 'font-size': 26, 'font-weight': 800, 'letter-spacing': 1 }, 'CONTRIB');
-  title.append(el('tspan', { fill: '#A78BFA' }, ' WATCH'));
-  svg.append(title, el('circle', { cx: 318, cy: 64, r: 5, fill: '#9AA4B2' }),
-    el('text', { x: 330, y: 69, fill: '#C9D1DC', 'font-size': 14, 'font-weight': 700 }, m.brand));
-  chips(svg, m.chips, Math.max(470, 330 + m.brand.length * 8 + 28));
+  const title = el('text', { x: 56, y: 70, fill: '#E8ECF2', 'font-size': 26, 'font-weight': 800, 'letter-spacing': 1 }, 'OPEN');
+  title.append(el('tspan', { fill: '#A78BFA' }, ' ORBIT'));
+  svg.append(title, el('circle', { cx: 262, cy: 64, r: 5, fill: '#9AA4B2' }),
+    el('text', { x: 274, y: 69, fill: '#C9D1DC', 'font-size': 14, 'font-weight': 700 }, m.brand));
+  chips(svg, m.chips, Math.max(470, 274 + m.brand.length * 8 + 28));
   const bottom = tabs(svg, m.tabs, m.speed ? 1160 : 1860);
   if (m.speed) speed(svg, m.speed);
   const top = Math.max(186, bottom + 34);

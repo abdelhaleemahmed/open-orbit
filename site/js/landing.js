@@ -114,7 +114,7 @@ function renderNews(data) {
 // "My projects": the same hero, map and sections, filled from the owner's own repositories (mine.js).
 function renderMine(data, groups) {
   const h = mineHero(data, groups);
-  document.title = 'Contrib Watch · My projects';
+  document.title = 'Open Orbit · My projects';
   $('.head-1').textContent = h.head1;
   $('#total').textContent = h.total;
   $('#total-word').textContent = h.totalWord;

@@ -1,10 +1,11 @@
-# contrib-watch
+# Open Orbit
 
-A static page that follows one person's public contributions to other projects:
+One person's open-source work in one orbit. A static page that follows their public
+contributions to other projects:
 pull requests and issues on GitHub, issues on a project's Redmine, bug reports on a
 Bugzilla, and where each one stands - open, merged or closed, and who acts next.
 
-It also shows the owner's own projects ("My projects", `?view=mine`): for each repository
+And their own projects ("My projects", `?view=mine`): for each repository
 listed in `collector/config.json` under `my_projects`, its commits, releases, and the issues
 and pull requests other people opened there. Only listed repositories appear.
 

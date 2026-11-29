@@ -191,7 +191,7 @@ function renderProject(data, groups, group) {
   const latest = [...items].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
   $('#journey-link').setAttribute('href', journeyHref(latest));
   $('#see-all').setAttribute('href', `journey.html?project=${encodeURIComponent(group.name)}#all`);
-  document.title = `Contrib Watch · ${group.name}`;
+  document.title = `Open Orbit · ${group.name}`;
 }
 
 function renderIndex(groups, name) {

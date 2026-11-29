@@ -102,7 +102,7 @@ export function renderMine(data, name) {
   const colour = COLOURS[groups.indexOf(group) % COLOURS.length];
   const a = activity(p, end);
   $('#project').hidden = false;
-  document.title = `Contrib Watch · ${p.name}`;
+  document.title = `Open Orbit · ${p.name}`;
   document.documentElement.style.setProperty('--lane', colour);
 
   const week = (iso) => end - Date.parse(iso) < 7 * DAY;

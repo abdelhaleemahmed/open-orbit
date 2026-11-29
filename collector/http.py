@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "contrib-watch (+https://github.com/)"
+USER_AGENT = "open-orbit (+https://github.com/)"
 TIMEOUT = 30          # seconds for one request
 TRIES = 4             # one try plus three retries
 BACKOFF = 2.0         # seconds; the n-th retry waits n * BACKOFF

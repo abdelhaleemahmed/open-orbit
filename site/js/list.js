@@ -138,7 +138,7 @@ function hero() {
   if (view.mine) renderMineHero($('#hero'), view.data, view.items, fo, view);
   else renderHero($('#hero'), view.data, view.groups, fo, view);
   $('#project-page-link').setAttribute('href', view.mine ? `project.html?mine=${encodeURIComponent(fo.item.p.name)}` : `project.html?p=${encodeURIComponent(fo.item.project)}`);
-  document.title = `Contrib Watch · ${fo.item.project} #${fo.item.number}`;
+  document.title = `Open Orbit · ${fo.item.project} #${fo.item.number}`;
   return fo.item;
 }
 

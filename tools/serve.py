@@ -30,7 +30,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 4321
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler))
-    print(f"contrib-watch preview: http://127.0.0.1:{port}/  (Ctrl-C to stop)")
+    print(f"Open Orbit preview: http://127.0.0.1:{port}/  (Ctrl-C to stop)")
     server.serve_forever()
 
 
