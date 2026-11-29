@@ -85,28 +85,6 @@ h3 { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-/* contrib-watch: state colours and the item rows used on every page. */
-.state { font: 700 12px var(--mono); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); white-space: nowrap; }
-.state.open { color: var(--accent); border-color: var(--accent); }
-.state.merged { color: var(--ok); border-color: var(--ok); }
-.state.closed { color: var(--closed); border-color: var(--closed); }
-.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 4px 12px;
-  align-items: baseline;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-.item .title { color: var(--text); font-weight: 600; text-decoration: none; }
-.item .title:hover { color: #C4B5FD; }
-.item .meta { grid-column: 2 / 4; color: var(--muted); font-size: 13px; }
-.item .when { color: var(--faint); font: 12px var(--mono); }
-.waiting-author { color: var(--warn); }
-@media (max-width: 860px) { .item { grid-template-columns: auto 1fr; } .item .when { grid-column: 2; } }
 .counter.project { display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
 .counter.project .pname { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
 .counter.project:hover { border-color: var(--accent); }

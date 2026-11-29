@@ -19,7 +19,3 @@ export const WAITING = {
 export function plural(n, one, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
-
-// The steps a contribution goes through, in the order a reader expects them.
-export const PR_STEPS = ['Sent', 'Reviewed', 'Checks', 'Merged'];
-export const REPORT_STEPS = ['Reported', 'Status', 'Fix', 'Closed'];

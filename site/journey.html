@@ -5,48 +5,90 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contrib Watch · Journey</title>
-  <meta name="description" content="The journey of one contribution - sent, reviewed, checked, merged or closed - and every contribution, with filters.">
+  <meta name="description" content="How one contribution travels from being sent to being part of the project, and every contribution, with filters. From public tracker records only.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/journey.css">
 </head>
 <body>
-  <main class="page">
-    <div class="head">
-      <div class="brandrow"><a class="brand" href="index.html">CONTRIB<span> WATCH</span></a><span class="badge">Journey</span></div>
-      <div class="toolbar"><button type="button" id="xray-toggle" aria-pressed="false">Open X-RAY</button></div>
-      <div class="navrow"><a href="index.html">← Overview</a><span id="status" class="status">Loading data…</span></div>
+  <div class="toolbar" role="group" aria-label="View">
+    <button type="button" id="plain-toggle" aria-pressed="true">Plain words: on</button>
+    <button type="button" id="xray-toggle" aria-pressed="false">Open X-RAY</button>
+  </div>
+  <section class="hero" aria-label="The journey of one contribution">
+    <svg id="hero" viewBox="0 0 1920 1080" role="img" aria-label="Six steps from sending a contribution to it being part of the project, for the chosen contribution"></svg>
+  </section>
+
+  <header class="top">
+    <a class="back" href="index.html">← Space view</a>
+    <a class="back" id="project-page-link" href="project.html">Project page →</a>
+    <p class="brand">CONTRIB<span> WATCH</span> <span class="crumb">· Journey</span></p>
+    <p id="status" class="status">Loading data…</p>
+  </header>
+
+  <p id="banner" class="banner" hidden></p>
+
+  <section class="all" id="all" aria-labelledby="all-title">
+    <h2 id="all-title">All contributions</h2>
+    <p class="note">Every contribution that matches the filters. Click a row to move the journey and the X-RAY above to it. The filters are kept in the address, so a view can be shared.</p>
+
+    <div class="filters" aria-label="Filters">
+      <label>Search <input type="search" id="q" placeholder="title, project, number, label"></label>
+      <label>Changed <select id="days">
+        <option value="">any time</option><option value="7">last 7 days</option>
+        <option value="30">last 30 days</option><option value="365">last year</option>
+      </select></label>
+      <label>Tracker <select id="tracker"></select></label>
+      <label>Project <select id="project"></select></label>
+      <label>Waiting on <select id="waiting"></select></label>
+      <fieldset>
+        <legend>State</legend>
+        <label><input type="checkbox" name="state" value="open" checked> open</label>
+        <label><input type="checkbox" name="state" value="merged" checked> merged</label>
+        <label><input type="checkbox" name="state" value="closed" checked> closed</label>
+      </fieldset>
     </div>
-    <p id="banner" class="banner" hidden></p>
-    <section class="panel" id="journey" aria-live="polite"><p class="note">Loading…</p></section>
-    <section class="panel xray" id="xray" hidden aria-labelledby="xray-title">
-      <h2 id="xray-title">X-RAY</h2>
-      <p class="note">The record's fields exactly as collected.</p>
-      <div id="xray-body"></div>
+
+    <p id="count" class="note"></p>
+    <section class="counters" id="counters" aria-label="Counters"></section>
+
+    <section class="speed">
+      <h3>Sent and merged, per active day</h3>
+      <svg id="speed" viewBox="0 0 1200 120" role="img" aria-label="Bars of contributions sent and merged on each day with activity, in the chosen range"></svg>
     </section>
-    <section class="panel" id="all" aria-labelledby="all-title">
-      <h2 id="all-title">All contributions</h2>
-      <p class="note">Choose one to see its journey above. The filters are kept in the address, so a view can be shared.</p>
-      <div class="filters" aria-label="Filters">
-        <label>Search <input type="search" id="q" placeholder="title, project, number, label"></label>
-        <label>Tracker <select id="tracker"></select></label>
-        <label>Waiting on <select id="waiting"></select></label>
-        <label>Project <select id="project"></select></label>
-        <label>Changed <select id="days">
-          <option value="">any time</option><option value="7">last 7 days</option>
-          <option value="30">last 30 days</option><option value="365">last year</option>
-        </select></label>
-        <fieldset><legend>State</legend>
-          <label><input type="checkbox" name="state" value="open" checked> open</label>
-          <label><input type="checkbox" name="state" value="merged" checked> merged</label>
-          <label><input type="checkbox" name="state" value="closed" checked> closed</label>
-        </fieldset>
+
+    <section class="scrub">
+      <div class="scrub-head">
+        <p id="asof" class="asof"></p>
+        <button type="button" id="now">Now</button>
       </div>
-      <p id="count" class="note"></p>
-      <div id="list"></div>
+      <input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Replay time">
     </section>
-    <footer id="foot" class="foot"></footer>
-  </main>
-  <script type="module" src="js/list.js"></script>
+
+    <section class="rows">
+      <h3>The journey of each contribution</h3>
+      <p class="note">Each row is one contribution on a timeline of active days (days with nothing happening are left out; the dates above are real).
+        A white dot is a pull request sent, a ring is an issue or report; a green dot is merged, a grey dot closed, an amber ring still open.
+        The square at the end is the latest checks result.</p>
+      <div class="scroll"><svg id="lanes" role="img" aria-label="One row per contribution over the chosen time range"></svg></div>
+      <p id="shown" class="note"></p>
+    </section>
+
+    <div class="two-col">
+      <section class="daylist">
+        <h3 id="daylist-title">Day view</h3>
+        <ol id="daylist" class="list"></ol>
+      </section>
+      <section class="versions">
+        <h3>Projects in range</h3>
+        <div id="chips" class="chips"></div>
+      </section>
+    </div>
+  </section>
+
+  <footer class="bar">
+    <p id="foot" class="note"></p>
+  </footer>
+
+  <script src="js/list.js" type="module"></script>
 </body>
 </html>
