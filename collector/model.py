@@ -15,7 +15,8 @@ STATES = ("open", "merged", "closed")
 FIELDS = (
     "id", "tracker", "kind", "project", "project_url", "number", "title", "url",
     "state", "status_text", "draft", "created_at", "updated_at", "closed_at", "merged_at",
-    "review", "approvals", "checks", "mergeable", "merge_state", "labels", "comments", "links",
+    "review", "approvals", "checks", "checks_passed", "checks_total", "checks_retried", "mergeable",
+    "merge_state", "merged_by", "labels", "comments", "links",
     "waiting_on", "waiting_reason",
 )
 

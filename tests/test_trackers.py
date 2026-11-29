@@ -96,3 +96,23 @@ class Bugzilla(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Checks(unittest.TestCase):
+    """Check counts and craft-watch's retry rule (collector/github.py)."""
+
+    def test_retried_only_when_the_same_check_failed_then_passed(self):
+        from collector.github import retried
+        self.assertTrue(retried([{"name": "ci", "conclusion": "FAILURE", "startedAt": "1"},
+                                 {"name": "ci", "conclusion": "SUCCESS", "startedAt": "2"}]))
+        self.assertFalse(retried([{"name": "ci", "conclusion": "SUCCESS", "startedAt": "1"},
+                                  {"name": "ci", "conclusion": "FAILURE", "startedAt": "2"}]))
+        self.assertFalse(retried([{"name": "a", "conclusion": "FAILURE"}, {"name": "b", "conclusion": "SUCCESS"}]))
+
+    def test_passed_is_unknown_when_github_sent_fewer_runs_than_it_counted(self):
+        from collector.github import _checks
+        rollup = {"state": "SUCCESS", "contexts": {"totalCount": 3, "nodes": [{"name": "a", "conclusion": "SUCCESS"}]}}
+        self.assertEqual(_checks(rollup), (None, 3, False))
+        rollup["contexts"]["totalCount"] = 1
+        self.assertEqual(_checks(rollup), (1, 1, False))
+        self.assertEqual(_checks(None), (None, None, None))

@@ -27,7 +27,9 @@ QUERY = """query($q: String!, $after: String, $first: Int!) {
         labels(first: 20) { nodes { name } }
         comments { totalCount }
         reviews(states: APPROVED) { totalCount }
-        commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+        mergedBy { login }
+        commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 50) { totalCount nodes {
+          ... on CheckRun { name conclusion startedAt } ... on StatusContext { context state createdAt } } } } } } }
       }
       ... on Issue {
         __typename number title url state stateReason createdAt updatedAt closedAt
@@ -65,8 +67,33 @@ def search(query, post=request_json):
         after = page["pageInfo"]["endCursor"]
 
 
+def retried(runs):
+    """True when a check failed and later the same check passed on a rerun (craft-watch's sawRetry, MIT)."""
+    by_name = {}
+    for r in runs:
+        by_name.setdefault(r.get("name") or r.get("context") or "", []).append(r)
+    for runs_ in by_name.values():
+        runs_.sort(key=lambda r: r.get("startedAt") or r.get("createdAt") or "")
+        outcome = [r.get("conclusion") or r.get("state") for r in runs_]
+        failed = next((k for k, o in enumerate(outcome) if o in ("FAILURE", "ERROR")), None)
+        if failed is not None and "SUCCESS" in outcome[failed + 1:]:
+            return True
+    return False
+
+
+def _checks(rollup):
+    """(passed, total, retried); passed is None when GitHub sent fewer runs than it counted."""
+    if not rollup or "contexts" not in rollup:
+        return None, None, None
+    runs = rollup["contexts"]["nodes"]
+    total = rollup["contexts"]["totalCount"]
+    passed = sum(1 for r in runs if (r.get("conclusion") or r.get("state")) == "SUCCESS") if total <= len(runs) else None
+    return passed, total, retried(runs)
+
+
 def _pull(n):
     rollup = (n["commits"]["nodes"] or [{}])[0].get("commit", {}).get("statusCheckRollup")
+    passed, total, again = _checks(rollup)
     state = {"OPEN": "open", "MERGED": "merged", "CLOSED": "closed"}[n["state"]]
     repo = n["repository"]["nameWithOwner"]
     return record(
@@ -76,7 +103,8 @@ def _pull(n):
         created_at=n["createdAt"], updated_at=n["updatedAt"], closed_at=n["closedAt"],
         merged_at=n["mergedAt"], review=n["reviewDecision"], approvals=n["reviews"]["totalCount"],
         checks=rollup["state"] if rollup else None, mergeable=n["mergeable"],
-        merge_state=n["mergeStateStatus"],
+        merge_state=n["mergeStateStatus"], merged_by=(n.get("mergedBy") or {}).get("login"),
+        checks_passed=passed, checks_total=total, checks_retried=again,
         labels=[l["name"] for l in n["labels"]["nodes"]], comments=n["comments"]["totalCount"],
     )
 
