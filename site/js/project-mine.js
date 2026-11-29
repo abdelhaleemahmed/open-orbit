@@ -5,6 +5,7 @@
 // contribution page uses, with their headings changed. Everything is from public GitHub records.
 import { $, agoText, dayText, el, link, svgEl } from './dom.js';
 import { activity, mineGroups, mineHref } from './mine.js';
+import { mineJourney } from './journey-mine.js';
 import { COLOURS } from './sky-map.js';
 import { dayScale } from './time-scales.js';
 import { plural } from './wording.js';
@@ -81,8 +82,10 @@ export function renderMine(data, name) {
     if (a.textContent.startsWith('← Space view')) a.setAttribute('href', 'index.html?view=mine');
     if (a.textContent === 'All projects') { a.textContent = 'All my projects'; a.setAttribute('href', 'project.html?view=mine'); }
   }
-  $('#journey-link').hidden = true;
+  $('#journey-link').textContent = 'Journey of one change →';
+  $('#journey-link').setAttribute('href', 'journey.html?view=mine#all');
   if (!group) return renderMineIndex(groups, name);
+  $('#journey-link').setAttribute('href', mineJourney(group.name).replace('#all', ''));
   const { p } = group;
   const end = Date.parse(data.generated_at);
   const colour = COLOURS[groups.indexOf(group) % COLOURS.length];
@@ -96,8 +99,8 @@ export function renderMine(data, name) {
     ['Commits', p.commits.filter((c) => week(c.t)).slice(0, 8).map((c) => li(link(c.url, c.title)))]].filter(([, l]) => l.length);
   $('#news-groups').replaceChildren(...(news.length ? news.map(([h, l]) => { const d = el('div'); const ul = el('ul', { class: 'list' }); ul.append(...l); d.append(el('h3', {}, h), ul); return d; })
     : [el('p', { class: 'note' }, p.commits[0] ? `Nothing committed or released in the last 7 days. The latest commit was ${dayText(p.commits[0].t)}: "${p.commits[0].title}".` : 'No commits yet.')]));
-  text('#see-all', 'The repository on GitHub →');
-  $('#see-all').setAttribute('href', p.url);
+  text('#see-all', 'See all changes →');
+  $('#see-all').setAttribute('href', mineJourney(p.repo));
   $('#news-groups').previousElementSibling.textContent = 'Plain sentences from commit messages and release tags in the last 7 days.';
 
   text('#map-title', `${p.name} · version map`);

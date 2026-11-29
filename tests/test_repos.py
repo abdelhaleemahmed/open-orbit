@@ -19,7 +19,8 @@ def gh_repo(name, commits=2, releases=1, others=()):
         "forkCount": 0, "isArchived": False, "primaryLanguage": {"name": "Python"}, "licenseInfo": {"spdxId": "MIT"},
         "defaultBranchRef": {"target": {"history": {"totalCount": commits, "nodes": [
             {"oid": f"{k:040x}", "committedDate": f"2026-11-0{k + 1}T00:00:00Z", "messageHeadline": f"c{k}",
-             "url": "https://github.com/x", "author": {"user": {"login": "me"}}} for k in range(commits)]}}},
+             "url": "https://github.com/x", "author": {"user": {"login": "me"}},
+             "statusCheckRollup": {"state": "SUCCESS"} if k == 0 else None} for k in range(commits)]}}},
         "releases": {"totalCount": releases + 1, "nodes": [
             {"tagName": f"v1.{k}", "name": None, "publishedAt": "2026-11-02T00:00:00Z", "url": "https://github.com/x",
              "isPrerelease": False, "isDraft": False} for k in range(releases)]
@@ -50,6 +51,7 @@ class Repos(unittest.TestCase):
         p = found[0]
         self.assertEqual((p["repo"], p["commits_total"], len(p["commits"])), ("me/a", 2, 2))
         self.assertEqual([r["tag"] for r in p["releases"]], ["v1.0"], "drafts are not releases")
+        self.assertEqual([c["checks"] for c in p["commits"]], ["SUCCESS", None], "no checks reported is None")
         self.assertEqual([(o["number"], o["mine"]) for o in p["others"]], [(7, False), (8, True)])
         self.assertIn('repository(owner: "me", name: "a")', sent[0]["query"])
         self.assertIn("1 projects", note)

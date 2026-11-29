@@ -17,6 +17,7 @@ const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'nume
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 const dayFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const t = (iso) => (iso ? Date.parse(iso) : null);
+const ref = (i) => (i.kind === 'commit' ? i.number : `#${i.number}`);  // a commit's short hash has no '#'
 
 // What a contribution was at time `at`: not sent yet (null), open, merged or closed.
 export function stateAt(i, at) {
@@ -29,7 +30,8 @@ export function stateAt(i, at) {
 export const eventsOf = (i) => [['sent', i.created_at], ['merged', i.merged_at], ['closed', i.state === 'closed' ? i.closed_at : null]]
   .filter(([, iso]) => iso).map(([what, iso]) => ({ what, t: Date.parse(iso), item: i }));
 
-export function drawSpeed(svg, items, asOf) {
+// words: what the two bars are called ({ sent, merged }), so the owner's projects can say commits and releases.
+export function drawSpeed(svg, items, asOf, words = { sent: 'sent', merged: 'merged' }) {
   svg.replaceChildren();
   const events = items.flatMap(eventsOf).filter((e) => e.t <= asOf);
   if (!events.length) return;
@@ -49,18 +51,20 @@ export function drawSpeed(svg, items, asOf) {
     if (x - last >= 64) { svg.append(el('text', { x, y: 110, fill: '#9AA4B2', 'font-size': 12 }, shortDay.format(d))); last = x; }
   });
   svg.append(el('line', { x1: X0, y1: 90, x2: X1, y2: 90, stroke: 'rgba(255,255,255,0.15)' }),
-    el('text', { x: 40, y: 44, fill: '#E8ECF2', 'font-size': 13 }, '▮ sent'), el('text', { x: 40, y: 64, fill: '#22C55E', 'font-size': 13 }, '▮ merged'),
+    el('text', { x: 40, y: 44, fill: '#E8ECF2', 'font-size': 13 }, `▮ ${words.sent}`), el('text', { x: 40, y: 64, fill: '#22C55E', 'font-size': 13 }, `▮ ${words.merged}`),
     el('text', { x: 40, y: 84, fill: '#9AA4B2', 'font-size': 12 }, `${scale.days.length} active days`));
 }
 
-// One row per contribution; `onPick(item)` when a row is chosen (click, Enter or Space).
-export function drawLanes(svg, rows, asOf, currentId, onPick) {
+// One row per contribution; `onPick(item)` when a row is chosen (click, Enter or Space). `releases`
+// ({ t, label, colour }) are drawn as stars on a row of their own, as craft-watch draws them.
+export function drawLanes(svg, rows, asOf, currentId, onPick, releases = []) {
   svg.replaceChildren();
   const top = 64;
   const height = top + rows.length * ROW_H + 24;
   svg.setAttribute('viewBox', `0 0 1200 ${Math.max(height, 120)}`);
   if (!rows.length) return;
-  const scale = dayScale(rows.flatMap(eventsOf).filter((e) => e.t <= asOf).map((e) => ({ created_at: new Date(e.t).toISOString() })), asOf, X0, X1 - 24);
+  const moments = [...rows.flatMap(eventsOf).map((e) => e.t), ...releases.map((r) => r.t)].filter((x) => x <= asOf);
+  const scale = dayScale(moments.map((x) => ({ created_at: new Date(x).toISOString() })), asOf, X0, X1 - 24);
   let last = -Infinity;
   scale.days.forEach((d, k) => {
     const x = X0 + k * scale.w;
@@ -69,7 +73,19 @@ export function drawLanes(svg, rows, asOf, currentId, onPick) {
     if (x - last >= 60) { svg.append(el('text', { x: x + 2, y: 32, fill: '#9AA4B2', 'font-size': 12 }, shortDay.format(d))); last = x; }
   });
   svg.append(el('text', { x: X1, y: 32, 'text-anchor': 'end', fill: '#6B7585', 'font-size': 12 }, 'now'),
-    el('text', { x: 10, y: 48, fill: '#9AA4B2', 'font-size': 12 }, 'contribution'));
+    el('text', { x: 10, y: 48, fill: '#9AA4B2', 'font-size': 12 }, releases.length ? 'releases' : 'contribution'));
+  let lastStar = -Infinity;
+  for (const r of releases.filter((x) => x.t <= asOf)) {
+    const x = scale.x(r.t);
+    const star = el('polygon', { fill: r.colour, points: [...Array(10)].map((_, k) => {
+      const rad = k % 2 === 0 ? 7 : 3;
+      const a = (Math.PI / 5) * k - Math.PI / 2;
+      return `${(x + rad * Math.cos(a)).toFixed(1)},${(44 + rad * Math.sin(a)).toFixed(1)}`;
+    }).join(' ') });
+    star.append(el('title', {}, `Release ${r.label}`));
+    svg.append(star);
+    if (x - lastStar >= 70) { lastStar = x; svg.append(el('text', { x: x + 10, y: 48, fill: '#E8ECF2', 'font-size': 12, 'font-family': MONO }, r.label)); }
+  }
   rows.forEach((i, k) => {
     const y = top + k * ROW_H + ROW_H / 2;
     const state = stateAt(i, asOf);
@@ -79,11 +95,11 @@ export function drawLanes(svg, rows, asOf, currentId, onPick) {
     const colour = state === 'merged' ? '#22C55E' : state === 'closed' ? '#94A3B8' : '#FACC15';
     const g = el('g', { role: 'button', tabindex: '0', style: 'cursor: pointer', 'data-id': i.id });
     if (i.id === currentId) g.append(el('rect', { x: 0, y: y - ROW_H / 2, width: 1200, height: ROW_H, fill: 'rgba(124,58,237,0.18)' }));
-    g.append(el('rect', { x: 0, y: y - ROW_H / 2, width: 1200, height: ROW_H, fill: 'rgba(0,0,0,0)' }), el('title', {}, `${i.project} #${i.number} ${i.title}`),
-      el('text', { x: 10, y: y + 4, fill: i.waiting_on === 'author' && state === 'open' ? '#FCA5A5' : '#C9D1DC', 'font-size': 12 }, `#${i.number} ${i.title}`.slice(0, 54)));
+    g.append(el('rect', { x: 0, y: y - ROW_H / 2, width: 1200, height: ROW_H, fill: 'rgba(0,0,0,0)' }), el('title', {}, `${i.project} ${ref(i)} ${i.title}`),
+      el('text', { x: 10, y: y + 4, fill: i.waiting_on === 'author' && state === 'open' ? '#FCA5A5' : '#C9D1DC', 'font-size': 12 }, `${ref(i)} ${i.title}`.slice(0, 54)));
     const bar = el('line', { x1, y1: y, x2: Math.max(x2, x1 + 1), y2: y, stroke: colour, 'stroke-width': 1.6, 'stroke-opacity': 0.8 });
     if (state === 'open') bar.setAttribute('stroke-dasharray', '4 4');
-    g.append(bar, i.kind === 'pull_request' ? el('circle', { cx: x1, cy: y, r: 3.5, fill: '#FFFFFF' })
+    g.append(bar, i.kind === 'pull_request' || i.kind === 'commit' ? el('circle', { cx: x1, cy: y, r: 3.5, fill: '#FFFFFF' })
       : el('circle', { cx: x1, cy: y, r: 3.5, fill: 'none', stroke: '#C9D1DC', 'stroke-width': 1.4 }));
     if (state === 'merged') g.append(el('circle', { cx: x2, cy: y, r: 4.5, fill: '#22C55E' }));
     else if (state === 'closed') g.append(el('circle', { cx: x2, cy: y, r: 4, fill: '#94A3B8' }));
@@ -95,13 +111,14 @@ export function drawLanes(svg, rows, asOf, currentId, onPick) {
   });
 }
 
+// words: a word per event, or a function of the item ("shipped in v4.0.0").
 // Day view: what was sent, merged or closed on the last active day up to `asOf`, in the reader's time zone.
-export function dayView(items, asOf) {
+export function dayView(items, asOf, words = { sent: 'sent', merged: 'merged', closed: 'closed' }) {
   const events = items.flatMap(eventsOf).filter((e) => e.t <= asOf).sort((a, b) => a.t - b.t);
   if (!events.length) return { title: 'Day view', lines: ['Nothing was sent, merged or closed with these filters.'] };
   const d = new Date(events[events.length - 1].t);
   d.setHours(0, 0, 0, 0);
   const lines = events.filter((e) => e.t >= d.getTime() && e.t < d.getTime() + DAY)
-    .map((e) => `${timeFmt.format(e.t)} · ${e.item.project} #${e.item.number} ${e.what} · ${e.item.title}`);
+    .map((e) => { const w = words[e.what]; return `${timeFmt.format(e.t)} · ${e.item.project.split('/').pop()} ${ref(e.item)} ${typeof w === 'function' ? w(e.item) : w} · ${e.item.title}`; });
   return { title: `Day view · ${dayFmt.format(d)}`, lines };
 }

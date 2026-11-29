@@ -19,7 +19,7 @@ FIELDS = """
   nameWithOwner url description createdAt pushedAt stargazerCount forkCount isArchived
   primaryLanguage { name } licenseInfo { spdxId }
   defaultBranchRef { target { ... on Commit { history(first: %d) { totalCount
-    nodes { oid committedDate messageHeadline url author { user { login } } } } } } }
+    nodes { oid committedDate messageHeadline url author { user { login } } statusCheckRollup { state } } } } } }
   releases(first: %d, orderBy: {field: CREATED_AT, direction: DESC}) { totalCount
     nodes { tagName name publishedAt url isPrerelease isDraft } }
   issues(first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { totalCount
@@ -67,7 +67,8 @@ def project(r, login):
         "archived": r["isArchived"], "created_at": r["createdAt"], "pushed_at": r["pushedAt"],
         "commits_total": history["totalCount"],
         "commits": [{"sha": c["oid"][:12], "t": c["committedDate"], "title": c["messageHeadline"], "url": c["url"],
-                     "author": ((c.get("author") or {}).get("user") or {}).get("login")} for c in history["nodes"]],
+                     "author": ((c.get("author") or {}).get("user") or {}).get("login"),
+                     "checks": (c.get("statusCheckRollup") or {}).get("state")} for c in history["nodes"]],
         "releases_total": r["releases"]["totalCount"],
         "releases": [{"tag": x["tagName"], "name": x["name"], "published_at": x["publishedAt"], "url": x["url"],
                       "prerelease": x["isPrerelease"]} for x in r["releases"]["nodes"] if not x["isDraft"] and x["publishedAt"]],

@@ -129,6 +129,16 @@ def main():
                 check(f"my projects: {name}'s page has one version per release and an 'Is it alive?' card",
                       page.locator("#item-pick option").count() == len(rel)
                       and page.inner_text("#next-box .title") in ("Active", "Quiet", "Dormant", "Waiting on me"))
+                proj = next(p for p in mine if p["name"] == name)
+                page.goto(base + f"journey.html?mine={name}#all", wait_until="networkidle")
+                rows = page.locator("#lanes g[role=button]").count()
+                stars = page.locator("#lanes polygon").count()
+                latest = proj["releases"][0]["published_at"] if proj["releases"] else None
+                waiting = sum(1 for c in proj["commits"] if not latest or c["t"] > latest)
+                check(f"my projects: {name}'s journey: one row per commit, one star per release, '{waiting} waiting' as the data says",
+                      rows == min(40, len(proj["commits"])) and stars == len(proj["releases"])
+                      and page.inner_text("#counters .counter:nth-child(3) strong") == str(waiting)
+                      and "view=mine" in page.url)
                 page.goto(base + "project.html?view=mine", wait_until="networkidle")
                 check("my projects: the list page shows every listed project", page.locator("#counters a").count() == len(mine))
             page.goto(base + "project.html", wait_until="networkidle")
