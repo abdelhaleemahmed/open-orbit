@@ -1,0 +1,68 @@
+"""Browser smoke test of the site: every page loads the real data file without a script error.
+
+Its own file, and not a unittest module, because it needs a browser (Playwright with Chromium) that
+the collector's tests must not depend on. It starts tools/serve.py on a free port, opens each page,
+and checks a few things only a browser can: no script error, the counts drawn, the filters working.
+    python3 tests/browser_smoke.py [path to a chromium binary]
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CHROMIUM = sys.argv[1] if len(sys.argv) > 1 else "/usr/bin/chromium-browser"
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def main():
+    with open(os.path.join(ROOT, "data", "contributions.json")) as f:
+        data = json.load(f)
+    port = free_port()
+    server = subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "serve.py"), str(port)],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    failures = []
+    try:
+        time.sleep(1)
+        base = f"http://127.0.0.1:{port}/"
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=CHROMIUM, headless=True, args=["--no-sandbox"])
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+            def check(name, ok):
+                print(("ok    " if ok else "FAIL  ") + name)
+                if not ok:
+                    failures.append(name)
+
+            page.goto(base, wait_until="networkidle")
+            check("landing: headline total equals the data", page.inner_text("#total") == str(len(data["items"])))
+            check("landing: one map dot group per contribution", page.locator("#events > g").count()
+                  == sum(1 for i in data["items"] if i["project"] in [t.text_content() for t in page.locator("#map a text.lane-name").all()]))
+            page.goto(base + "journey.html?state=merged", wait_until="networkidle")
+            merged = sum(1 for i in data["items"] if i["state"] == "merged")
+            check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))
+            page.goto(base + "project.html", wait_until="networkidle")
+            check("projects: one card per project", page.locator("#counters a").count() == len({i["project"] for i in data["items"]}))
+            check("no script errors on any page", not errors)
+            browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
+    print(f"{len(failures)} failure(s)")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

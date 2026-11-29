@@ -32,6 +32,7 @@ def _once(request):
         with urllib.request.urlopen(request, timeout=TIMEOUT) as res:
             body = res.read()
     except urllib.error.HTTPError as e:
+        e.close()   # the error reply holds the connection open until closed
         retryable = e.code >= 500
         raise _Failure(retryable, HttpError(f"HTTP {e.code} from {request.full_url}", e.code))
     except (urllib.error.URLError, socket.timeout, http.client.IncompleteRead,
