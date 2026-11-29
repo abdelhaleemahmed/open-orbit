@@ -37,10 +37,16 @@ The token is read from the environment only and is never printed or stored.
 
 ## Publish it
 
+Live at https://abdelhaleemahmed.github.io/open-orbit/ (repository: github.com/abdelhaleemahmed/open-orbit).
+
 1. Push this folder as a repository on GitHub.
 2. Settings > Pages > Source: GitHub Actions.
 3. Settings > Variables > Actions: `PAGES_ENABLED` = `true`.
 4. Actions > Update data > Run workflow (later runs follow the schedule).
+
+## Licence
+
+MIT, Copyright (c) 2026 Ahmed Abdelhaleem Ahmed: see `LICENSE`.
 
 ## Credits
 
