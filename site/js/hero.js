@@ -94,7 +94,9 @@ function flow(svg, m, top) {
     svg.append(el('rect', { x: 1722, y: 500, width: 80, height: 80, rx: 18, fill: 'none', stroke: lit, 'stroke-width': 3 }));
     if (m.steps[5].lit) svg.append(el('path', { d: 'M1742,542 l14,14 l26,-30', fill: 'none', stroke: '#22C55E', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   }
-  const at = [[56, Math.max(300, top + 110), 'start'], [560, 262, 'middle'], [900, 262, 'middle'], [1200, 350, 'middle'], [1500, 262, 'middle'], [1762, 350, 'middle']];
+  // When the pills take more rows, the title moves down; the step labels move down with it, so they never meet.
+  const shift = Math.max(0, top + 50 - 262);
+  const at = [[56, Math.max(300, top + 110), 'start'], [560, 262 + shift, 'middle'], [900, 262 + shift, 'middle'], [1200, 350 + shift, 'middle'], [1500, 262 + shift, 'middle'], [1762, 350 + shift, 'middle']];
   m.steps.forEach((s, k) => {
     const [x, y, anchor] = at[k];
     svg.append(el('text', { x, y, 'text-anchor': anchor, fill: '#E8ECF2', 'font-size': 20, 'font-weight': 800 }, s.title));

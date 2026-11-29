@@ -32,7 +32,7 @@ function steps(i, items, technical) {
         sub: technical ? `review ${i.review ?? 'not reported'} · ${plural(i.approvals ?? 0, 'approval')}`
           : i.review === 'CHANGES_REQUESTED' ? 'changes asked for' : i.approvals ? `${plural(i.approvals, 'approval')} recorded` : 'no approval recorded' },
       { title: '3 · Tested by robots', lit: i.checks === 'SUCCESS' || (Boolean(i.checks) && !failing(i)), red: failing(i),
-        sub: technical ? `checks ${i.checks ?? 'none'} · merge state ${i.merge_state ?? 'not reported'}`
+        sub: technical ? `checks ${i.checks ?? 'none'}${i.kind === 'patch' ? '' : ` · merge state ${i.merge_state ?? 'not reported'}`}`
           : i.checks === 'SUCCESS' ? 'all robot checks passed' : failing(i) ? 'robot checks failing'
             : i.checks ? (i.merge_state === 'UNSTABLE' ? 'a check that is not required failed' : 'robot checks running') : 'no robot checks reported' },
       { title: '4 · Added to the project', lit: i.state === 'merged',
@@ -100,8 +100,9 @@ export function renderHero(svg, data, groups, focus, view) {
         ...(i.checks_retried ? [['·', 'a check failed, was retried, then passed']] : []),
         // Self-merge is a neutral fact, not a verdict (craft-watch's wording).
         ...(i.merged_by ? [[i.merged_by === data.owner.github ? '·' : '✓', i.merged_by === data.owner.github ? 'merged by its author' : `merged by ${i.merged_by}`]] : []),
-        [i.merge_state === 'UNSTABLE' ? '·' : yes(i.merge_state), `merge state: ${i.merge_state ?? 'not reported'}`],
-        [i.mergeable === 'CONFLICTING' ? '⚑' : yes(i.mergeable), `mergeable: ${i.mergeable ?? 'not reported'}`]]),
+        // A patch sent by e-mail has no merge state or mergeable flag: those are GitHub's, not a mailing list's.
+        ...(i.kind === 'patch' ? [] : [[i.merge_state === 'UNSTABLE' ? '·' : yes(i.merge_state), `merge state: ${i.merge_state ?? 'not reported'}`],
+          [i.mergeable === 'CONFLICTING' ? '⚑' : yes(i.mergeable), `mergeable: ${i.mergeable ?? 'not reported'}`]])]),
       ['·', `${plural(i.comments ?? 0, 'comment')} · labels: ${i.labels.length ? i.labels.join(', ') : 'none'}`],
       ['head', 'THE RECORD'], ['·', `${TRACKERS[i.tracker]} ${KINDS[i.kind]} · ${i.id}`],
       ['·', `status as reported: ${i.status_text ?? 'none'}`], ['·', `last change ${agoText(i.updated_at)}`],
