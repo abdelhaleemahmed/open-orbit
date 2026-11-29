@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrib Watch</title>
+  <meta name="description" content="One person's contributions to other projects - pull requests, issues and bug reports - and where each one stands. From public tracker records.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/sky.css">
+</head>
+<body>
+  <section class="hero" id="hero">
+    <div class="nebula nebula-purple" aria-hidden="true"></div>
+    <div class="nebula nebula-teal" aria-hidden="true"></div>
+    <div class="stars" aria-hidden="true"></div>
+    <div class="stars2" aria-hidden="true"></div>
+    <div class="hero-brand">CONTRIB<span> WATCH</span></div>
+    <div class="controls" role="group" aria-label="Map">
+      <button type="button" id="replay" aria-pressed="false">Replay</button>
+      <button type="button" id="calm" aria-pressed="false">Map only</button>
+    </div>
+    <svg id="map" role="img" aria-label="The owner at the centre, one lane per project; each dot is a contribution, placed at the time it was sent. Green: merged, with an arc to the merge. Violet, pulsing: open. Grey: closed."></svg>
+    <div class="overlay">
+      <h1><span id="total" class="num">…</span> contributions to <span id="projects" class="num">…</span> projects</h1>
+      <p class="head-3" id="summary">Loading…</p>
+      <div class="fact" aria-live="polite">
+        <p id="fact-label" class="fact-label"></p>
+        <p id="fact-text" class="fact-text"></p>
+      </div>
+      <button type="button" id="watch" class="cta">Watch them arrive</button>
+    </div>
+  </section>
+  <main class="page">
+    <div class="head">
+      <div class="navrow">
+        <a href="journey.html#all">All contributions →</a>
+        <span id="status" class="status">Loading data…</span>
+      </div>
+    </div>
+    <p id="banner" class="banner" hidden></p>
+    <section class="panel" aria-labelledby="waiting-title">
+      <h2 id="waiting-title">Waiting now</h2>
+      <p class="note">Open contributions, by who has to act next - worked out only from what each tracker reports.</p>
+      <div id="waiting" class="cards"></div>
+    </section>
+    <section class="panel" aria-labelledby="news-title">
+      <h2 id="news-title">What's new this week</h2>
+      <p class="note">Contributions with any change on their tracker in the last 7 days, newest first.</p>
+      <div id="news"></div>
+    </section>
+    <section class="panel" aria-labelledby="projects-title">
+      <h2 id="projects-title">Projects</h2>
+      <div id="project-list" class="counters"></div>
+    </section>
+    <footer id="foot" class="foot"></footer>
+  </main>
+  <script type="module" src="js/landing.js"></script>
+</body>
+</html>

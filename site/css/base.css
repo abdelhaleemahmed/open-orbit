@@ -1,0 +1,113 @@
+/* base.css -- the page: colours, type, header, panels, cards, lists, counters.
+   Its own file because every page loads it, and the other stylesheets only add to it.
+   Colours, type and panel rules copied from craft-watch (site/app.css, site/journey.css),
+   Copyright (c) 2026 Overprivileged, MIT License: see LICENSES/craft-watch-MIT.txt. */
+:root {
+  --bg: #0B0D12;
+  --panel: #141821;
+  --panel-map: #11141B;
+  --line: #262C38;
+  --text: #E8ECF2;
+  --soft: #C9D1DC;
+  --muted: #9AA4B2;
+  --faint: #8A93A3;
+  --accent: #A78BFA;
+  --ok: #22C55E;
+  --warn: #FACC15;
+  --bad: #EF4444;
+  --closed: #94A3B8;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+body { min-width: 320px; }
+a { color: var(--accent); }
+a:hover { color: #C4B5FD; }
+h1, h2, h3 { margin: 0; }
+h2 { font-size: 20px; font-weight: 800; }
+h3 { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.brandrow { display: flex; align-items: center; gap: 12px; }
+.brand { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; text-decoration: none; color: var(--text); }
+.brand span { color: var(--accent); }
+.badge { background: #7C3AED; color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+.sub { flex-basis: 100%; color: var(--muted); font-size: 15px; }
+.navrow { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 14px; }
+.navrow a { font-weight: 700; }
+.status { color: var(--soft); }
+.status.warn { color: var(--warn); font-weight: 700; }
+.banner {
+  margin: 0;
+  padding: 10px 14px;
+  border: 2px solid var(--warn);
+  border-radius: 10px;
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 14px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.counter { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.counter strong { display: block; font: 800 26px var(--mono); }
+.counter span { color: var(--muted); font-size: 13px; }
+.list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.55; color: var(--soft); }
+.note { margin: 0; color: var(--faint); font-size: 13px; }
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--faint);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+/* contrib-watch: state colours and the item rows used on every page. */
+.state { font: 700 12px var(--mono); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); white-space: nowrap; }
+.state.open { color: var(--accent); border-color: var(--accent); }
+.state.merged { color: var(--ok); border-color: var(--ok); }
+.state.closed { color: var(--closed); border-color: var(--closed); }
+.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.item .title { color: var(--text); font-weight: 600; text-decoration: none; }
+.item .title:hover { color: #C4B5FD; }
+.item .meta { grid-column: 2 / 4; color: var(--muted); font-size: 13px; }
+.item .when { color: var(--faint); font: 12px var(--mono); }
+.waiting-author { color: var(--warn); }
+@media (max-width: 860px) { .item { grid-template-columns: auto 1fr; } .item .when { grid-column: 2; } }
+.counter.project { display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
+.counter.project .pname { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+.counter.project:hover { border-color: var(--accent); }
+#project-list { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }

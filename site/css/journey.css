@@ -1,0 +1,51 @@
+/* journey.css -- one contribution's journey, its X-RAY panel, and the filters of the list.
+   Its own file because only the journey page draws steps and filters a list.
+   Filter, toolbar and select rules copied from craft-watch (site/journey.css),
+   Copyright (c) 2026 Overprivileged, MIT License: see LICENSES/craft-watch-MIT.txt. */
+.toolbar { display: flex; gap: 8px; }
+.toolbar button {
+  min-height: 34px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--soft); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;
+}
+.toolbar button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: rgba(167, 139, 250, 0.18); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; position: relative; padding: 18px 0 6px; }
+.step { position: relative; padding: 34px 12px 0; text-align: center; }
+.step::before {
+  content: ""; position: absolute; top: 12px; left: 0; right: 0; height: 2px; background: var(--line);
+}
+.step::after {
+  content: ""; position: absolute; top: 5px; left: calc(50% - 8px); width: 16px; height: 16px;
+  border-radius: 50%; background: var(--panel); border: 2px solid var(--muted);
+}
+.step.done::before { background: var(--ok); }
+.step.done::after { background: var(--ok); border-color: var(--ok); }
+.step.now::after { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px var(--accent); }
+.step.stopped::after { background: var(--closed); border-color: var(--closed); }
+.step.blocked::after { background: var(--warn); border-color: var(--warn); }
+.step .t { font-weight: 800; font-size: 15px; }
+.step .s { color: var(--muted); font: 12px var(--mono); margin-top: 4px; }
+.journey-title { font-size: 26px; font-weight: 800; line-height: 1.25; }
+.journey-title a { color: var(--text); text-decoration: none; }
+.journey-meta { color: var(--muted); font-size: 14px; }
+.waiting { font-size: 18px; font-weight: 700; }
+.xray { font: 13px var(--mono); color: var(--soft); }
+.xray dt { color: var(--muted); }
+.xray dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.xray dd { margin: 0; word-break: break-word; }
+.filters {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-start;
+  padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.filters label { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); }
+.filters fieldset {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0;
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+}
+.filters legend { padding: 0 4px; color: var(--muted); }
+select, input[type="date"], input[type="search"] {
+  min-height: 34px; padding: 4px 8px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--text); font: inherit;
+}
+.item.current { border-color: var(--accent); }

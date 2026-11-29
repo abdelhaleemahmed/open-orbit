@@ -1,0 +1,73 @@
+/* sky.css -- the landing page's hero: the starry background, the overlay and the map.
+   Its own file because only the landing page has a hero; the other pages never load it.
+   Nebula, stars, overlay and reduced-motion rules copied from craft-watch (site/style.css),
+   Copyright (c) 2026 Overprivileged, MIT License: see LICENSES/craft-watch-MIT.txt. */
+.hero { position: relative; min-height: 640px; height: 92vh; overflow: hidden; background: #05060A; }
+.nebula { position: absolute; border-radius: 50%; pointer-events: none; }
+.nebula-purple {
+  left: 13.5%; top: 5.6%; width: 57.3%; height: 64.8%;
+  background: radial-gradient(closest-side, rgba(124, 58, 237, 0.22), rgba(124, 58, 237, 0));
+}
+.nebula-teal {
+  left: 46.9%; top: 38.9%; width: 52.1%; height: 59.3%;
+  background: radial-gradient(closest-side, rgba(45, 212, 191, 0.12), rgba(45, 212, 191, 0));
+}
+.stars {
+  position: absolute; inset: 0; opacity: 0.7; pointer-events: none;
+  background-image:
+    radial-gradient(1.4px 1.4px at 23px 41px, #ffffff, transparent),
+    radial-gradient(1px 1px at 131px 87px, #C9D1DC, transparent),
+    radial-gradient(1.2px 1.2px at 197px 173px, #ffffff, transparent),
+    radial-gradient(1px 1px at 61px 201px, #9AA4B2, transparent),
+    radial-gradient(1.6px 1.6px at 171px 23px, #E8ECF2, transparent);
+  background-size: 240px 240px;
+}
+.stars2 {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(1.8px 1.8px at 90px 120px, #ffffff, transparent),
+    radial-gradient(1.2px 1.2px at 310px 260px, #C4B5FD, transparent),
+    radial-gradient(1.4px 1.4px at 420px 60px, #BFDBFE, transparent);
+  background-size: 520px 520px;
+  animation: twinkle 3.5s ease-in-out infinite;
+}
+@keyframes twinkle { 50% { opacity: 0.25; } }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; }
+.hero.watching #map { opacity: 1; }
+.hero.watching .overlay { display: none; }
+.hero-brand { position: absolute; left: 40px; top: 32px; z-index: 2; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+.hero-brand span { color: var(--accent); }
+.controls { position: absolute; right: 40px; top: 28px; z-index: 4; display: flex; gap: 8px; }
+.controls button, .cta {
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(5, 6, 10, 0.6);
+  color: var(--soft);
+  font: 600 14px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.controls button[aria-pressed="true"] { border-color: var(--accent); background: rgba(167, 139, 250, 0.18); color: var(--text); }
+.controls button:focus-visible, .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cta { font-size: 17px; padding: 12px 22px; border-color: var(--accent); background: rgba(167, 139, 250, 0.18); color: var(--text); }
+.overlay {
+  position: absolute; inset: 0; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; text-align: center;
+}
+.overlay h1 { font-size: clamp(28px, 4.2vw, 56px); font-weight: 800; letter-spacing: -1px; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.8); }
+.overlay h1 .num { color: var(--accent); font-family: var(--mono); }
+.overlay .head-3 { color: var(--soft); font-size: 18px; margin: 0; }
+.fact { padding: 12px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(11, 13, 18, 0.7); }
+.fact-label { margin: 0; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+.fact-text { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+.lane-name { font: 700 22px Inter, system-ui, sans-serif; }
+.map-label { font: 17px var(--mono); fill: var(--muted); }
+.dot-open { animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+.section { max-width: 1100px; margin: 0 auto; padding: 48px 24px 8px; }
+.section h2 { font-size: 28px; margin-bottom: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .stars2, .dot-open { animation: none; }
+}
