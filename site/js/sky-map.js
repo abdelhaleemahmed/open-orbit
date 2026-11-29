@@ -6,11 +6,11 @@
 // (an open one runs on to "now"); time is a log scale of age, because contributions span years, not 30 days.
 import { svgEl as el } from './dom.js';
 import { projectHref } from './items.js';
+import { dayScale, END_X, timeScale, X0 } from './time-scales.js';
 
 const MONO = 'JetBrains Mono, ui-monospace, monospace';
+export { END_X, X0 };
 export const CORE = { x: 230, y: 540 };
-export const X0 = CORE.x + 40;  // the oldest contribution
-export const END_X = 1560;       // now
 const NAME_X = END_X + 18;
 const DAY = 24 * 3600e3;
 const SAMPLES = 400;
@@ -50,44 +50,6 @@ function gradient(id, colour, stops, box = false) {
   const node = el('linearGradient', attrs);
   for (const [offset, opacity] of stops) node.append(el('stop', { offset, 'stop-color': colour, 'stop-opacity': opacity }));
   return node;
-}
-
-// Age on a log scale: the last days get room, years-old items still fit at the left.
-export function timeScale(items, end) {
-  const times = items.map((i) => Date.parse(i.created_at)).filter((t) => !Number.isNaN(t));
-  const start = Math.min(...times);
-  const maxAge = Math.max(2, (end - start) / DAY);
-  const span = Math.log1p(maxAge);
-  return {
-    start, end, maxAge,
-    x: (t) => END_X - (END_X - X0) * (Math.log1p(Math.max(0, (end - t) / DAY)) / span),
-    t: (x) => end - Math.expm1(((END_X - x) / (END_X - X0)) * span) * DAY,
-  };
-}
-
-// "Active only": the axis holds only the days on which something was sent, each day one equal slot,
-// placed within its slot by the time of day; the empty days between them take no room at all.
-const dayOf = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-
-export function dayScale(items, end) {
-  const days = [...new Set(items.map((i) => dayOf(Date.parse(i.created_at))))].sort((a, b) => a - b);
-  const w = (END_X - X0) / Math.max(days.length, 1);
-  const slot = (t) => {
-    const d = dayOf(t);
-    let k = days.findIndex((x) => x >= d);
-    if (k < 0) return days.length;          // after the last active day: now
-    return days[k] === d ? k + Math.min(0.999, (t - d) / DAY) : k;
-  };
-  return {
-    days, w, start: days[0], end, maxAge: (end - days[0]) / DAY,
-    x: (t) => Math.min(END_X, X0 + slot(t) * w),
-    t: (x) => {
-      const k = Math.floor((x - X0) / w);
-      if (k < 0) return days[0];
-      if (k >= days.length) return end;
-      return days[k] + (((x - X0) / w) - k) * DAY;
-    },
-  };
 }
 
 function laneY(index, count) {
