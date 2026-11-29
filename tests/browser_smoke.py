@@ -99,6 +99,13 @@ def main():
             page.goto(base + "journey.html?state=merged", wait_until="networkidle")
             merged = sum(1 for i in data["items"] if i["state"] == "merged")
             check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))
+            busiest = max({i["project"] for i in data["items"]}, key=lambda p: sum(i["project"] == p for i in data["items"]))
+            mine = [i for i in data["items"] if i["project"] == busiest]
+            page.goto(base + "project.html?p=" + busiest.replace("/", "%2F"), wait_until="networkidle")
+            check(f"project: {busiest}: one mark per contribution on its map, one option per contribution",
+                  page.locator("#map g.mark").count() == len(mine) and page.locator("#item-pick option").count() == len(mine))
+            check("project: the verdict cards are filled", page.inner_text("#next-box .title") != ""
+                  and page.inner_text("#item-box .title") != "")
             page.goto(base + "project.html", wait_until="networkidle")
             check("projects: one card per project", page.locator("#counters a").count() == len({i["project"] for i in data["items"]}))
             check("no script errors on any page", not errors)

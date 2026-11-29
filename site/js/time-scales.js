@@ -24,10 +24,11 @@ export function timeScale(items, end) {
 // placed within its slot by the time of day; the empty days between them take no room at all.
 const dayOf = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-export function dayScale(items, end) {
+// x0..x1: the span the days share (the landing map's by default; the project page's map is smaller).
+export function dayScale(items, end, x0 = X0, x1 = END_X) {
   const moments = items.flatMap((i) => [i.created_at, i.merged_at ?? i.closed_at]).filter(Boolean).map(Date.parse);
   const days = [...new Set(moments.map(dayOf))].sort((a, b) => a - b);
-  const w = (END_X - X0) / Math.max(days.length, 1);
+  const w = (x1 - x0) / Math.max(days.length, 1);
   const slot = (t) => {
     const d = dayOf(t);
     let k = days.findIndex((x) => x >= d);
@@ -35,13 +36,13 @@ export function dayScale(items, end) {
     return days[k] === d ? k + Math.min(0.999, (t - d) / DAY) : k;
   };
   return {
-    days, w, start: days[0], end, maxAge: (end - days[0]) / DAY,
-    x: (t) => Math.min(END_X, X0 + slot(t) * w),
+    days, w, x0, start: days[0], end, maxAge: (end - days[0]) / DAY,
+    x: (t) => Math.min(x1, x0 + slot(t) * w),
     t: (x) => {
-      const k = Math.floor((x - X0) / w);
+      const k = Math.floor((x - x0) / w);
       if (k < 0) return days[0];
       if (k >= days.length) return end;
-      return days[k] + (((x - X0) / w) - k) * DAY;
+      return days[k] + (((x - x0) / w) - k) * DAY;
     },
   };
 }

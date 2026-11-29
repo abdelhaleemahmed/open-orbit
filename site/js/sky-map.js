@@ -15,7 +15,7 @@ const MAIN_LANES = 8;            // like craft-watch's 8 main apps; the rest beh
 const ARC_MIN_WIDTH = 15;
 const NAME_MAX = 26;
 // craft-watch's lane colours (repos.json), in its order.
-const COLOURS = ['#E879F9', '#60A5FA', '#FB923C', '#A78BFA', '#F472B6', '#2DD4BF', '#FCD34D', '#818CF8',
+export const COLOURS = ['#E879F9', '#60A5FA', '#FB923C', '#A78BFA', '#F472B6', '#2DD4BF', '#FCD34D', '#818CF8',
   '#A3E635', '#7DD3FC', '#86EFAC', '#FDA4AF', '#38BDF8', '#C084FC', '#F59E0B', '#CBD5E1', '#34D399',
   '#67E8F9', '#F87171', '#FB7185'];
 // The light at a lane's end: red, something waits on me; yellow, open and waiting on others; green, nothing open.
