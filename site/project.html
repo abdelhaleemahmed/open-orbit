@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrib Watch · Project</title>
+  <meta name="description" content="The contributions sent to one project, and where each one stands.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <main class="page">
+    <div class="head">
+      <div class="brandrow"><a class="brand" href="index.html">CONTRIB<span> WATCH</span></a><span class="badge">Project</span></div>
+      <div class="navrow"><a href="index.html">← Overview</a><a href="project.html">All projects</a><span id="status" class="status">Loading data…</span></div>
+      <p class="sub"><span id="sub"></span></p>
+    </div>
+    <p id="banner" class="banner" hidden></p>
+    <h1 id="title" class="brand">…</h1>
+    <div id="counters" class="counters"></div>
+    <div id="project-body" class="cards">
+      <section class="panel" aria-labelledby="open-title"><h2 id="open-title">Open</h2><div id="open"></div></section>
+      <section class="panel" aria-labelledby="done-title"><h2 id="done-title">Merged and closed</h2><div id="done"></div>
+        <a id="all-link" href="journey.html#all">These in the full list, with filters →</a></section>
+    </div>
+    <footer id="foot" class="foot"></footer>
+  </main>
+  <script type="module" src="js/project.js"></script>
+</body>
+</html>

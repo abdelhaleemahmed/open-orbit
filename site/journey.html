@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrib Watch · Journey</title>
+  <meta name="description" content="The journey of one contribution - sent, reviewed, checked, merged or closed - and every contribution, with filters.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/journey.css">
+</head>
+<body>
+  <main class="page">
+    <div class="head">
+      <div class="brandrow"><a class="brand" href="index.html">CONTRIB<span> WATCH</span></a><span class="badge">Journey</span></div>
+      <div class="toolbar"><button type="button" id="xray-toggle" aria-pressed="false">Open X-RAY</button></div>
+      <div class="navrow"><a href="index.html">← Overview</a><span id="status" class="status">Loading data…</span></div>
+    </div>
+    <p id="banner" class="banner" hidden></p>
+    <section class="panel" id="journey" aria-live="polite"><p class="note">Loading…</p></section>
+    <section class="panel xray" id="xray" hidden aria-labelledby="xray-title">
+      <h2 id="xray-title">X-RAY</h2>
+      <p class="note">The record's fields exactly as collected.</p>
+      <div id="xray-body"></div>
+    </section>
+    <section class="panel" id="all" aria-labelledby="all-title">
+      <h2 id="all-title">All contributions</h2>
+      <p class="note">Choose one to see its journey above. The filters are kept in the address, so a view can be shared.</p>
+      <div class="filters" aria-label="Filters">
+        <label>Search <input type="search" id="q" placeholder="title, project, number, label"></label>
+        <label>Tracker <select id="tracker"></select></label>
+        <label>Waiting on <select id="waiting"></select></label>
+        <label>Project <select id="project"></select></label>
+        <label>Changed <select id="days">
+          <option value="">any time</option><option value="7">last 7 days</option>
+          <option value="30">last 30 days</option><option value="365">last year</option>
+        </select></label>
+        <fieldset><legend>State</legend>
+          <label><input type="checkbox" name="state" value="open" checked> open</label>
+          <label><input type="checkbox" name="state" value="merged" checked> merged</label>
+          <label><input type="checkbox" name="state" value="closed" checked> closed</label>
+        </fieldset>
+      </div>
+      <p id="count" class="note"></p>
+      <div id="list"></div>
+    </section>
+    <footer id="foot" class="foot"></footer>
+  </main>
+  <script type="module" src="js/list.js"></script>
+</body>
+</html>

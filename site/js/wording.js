@@ -21,8 +21,5 @@ export function plural(n, one, many = `${one}s`) {
 }
 
 // The steps a contribution goes through, in the order a reader expects them.
-export function stepsFor(kind) {
-  return kind === 'pull_request'
-    ? ['Sent', 'Reviewed', 'Checks', 'Merged']
-    : ['Reported', 'Seen by the project', 'Worked on', 'Closed'];
-}
+export const PR_STEPS = ['Sent', 'Reviewed', 'Checks', 'Merged'];
+export const REPORT_STEPS = ['Reported', 'Status', 'Fix', 'Closed'];
