@@ -113,6 +113,24 @@ def main():
                   page.locator("#map g.mark").count() == len(mine) and page.locator("#item-pick option").count() == len(mine))
             check("project: the verdict cards are filled", page.inner_text("#next-box .title") != ""
                   and page.inner_text("#item-box .title") != "")
+            mine = data.get("projects", [])
+            page.goto(base + "?view=mine", wait_until="networkidle")
+            lanes = page.eval_on_selector_all("#space g.lane", "ls => ls.map(l => l.dataset.project)")
+            drawn = set(page.eval_on_selector_all("#space .evt", "es => es.map(e => e.dataset.id)"))
+            marks = {f"{p['repo']}@{c['sha']}" for p in mine if p["repo"] in lanes for c in p["commits"]} | \
+                    {f"{p['repo']}@{r['tag']}" for p in mine if p["repo"] in lanes for r in p["releases"]}
+            check(f"my projects: {len(lanes)} lanes, every commit and release of each drawn",
+                  len(lanes) == min(8, len(mine)) and marks <= drawn
+                  and page.get_attribute(".overlay .switch a[data-view=mine]", "aria-current") == "true")
+            if mine:
+                name = max(mine, key=lambda p: len(p["releases"]))["name"]
+                page.goto(base + f"project.html?mine={name}", wait_until="networkidle")
+                rel = next(p for p in mine if p["name"] == name)["releases"]
+                check(f"my projects: {name}'s page has one version per release and an 'Is it alive?' card",
+                      page.locator("#item-pick option").count() == len(rel)
+                      and page.inner_text("#next-box .title") in ("Active", "Quiet", "Dormant", "Waiting on me"))
+                page.goto(base + "project.html?view=mine", wait_until="networkidle")
+                check("my projects: the list page shows every listed project", page.locator("#counters a").count() == len(mine))
             page.goto(base + "project.html", wait_until="networkidle")
             check("projects: one card per project", page.locator("#counters a").count() == len({i["project"] for i in data["items"]}))
             check("no script errors on any page", not errors)

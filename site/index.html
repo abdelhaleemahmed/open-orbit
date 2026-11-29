@@ -21,6 +21,9 @@
 
         <div class="brand">CONTRIB<span> WATCH</span></div>
         <div class="controls" role="group" aria-label="Time and projects">
+          <nav class="switch in-controls" aria-label="What to show">
+            <a href="index.html" data-view="contributions">Contributions</a><a href="index.html?view=mine" data-view="mine">My projects</a>
+          </nav>
           <button type="button" id="unwatch" class="unwatch">← Calm view</button>
           <button type="button" data-mode="live" aria-pressed="true">Now</button>
           <button type="button" data-mode="replay" aria-pressed="false">All of it in 30 s</button>
@@ -48,8 +51,11 @@
     </div>
 
     <div class="overlay">
+      <nav class="switch" aria-label="What to show">
+        <a href="index.html" data-view="contributions">Contributions</a><a href="index.html?view=mine" data-view="mine">My projects</a>
+      </nav>
       <p class="head-1">Sent upstream, followed to the end.</p>
-      <p class="head-2"><span id="total" class="num">…</span> contributions to <span id="projects" class="num">…</span> projects.</p>
+      <p class="head-2"><span id="total" class="num">…</span> <span id="total-word">contributions to</span> <span id="projects" class="num">…</span> <span id="projects-word">projects.</span></p>
       <p class="head-3" id="summary">Loading…</p>
       <p class="src"><a class="src-link" href="journey.html#all">Every contribution, with filters →</a></p>
       <div class="fact" aria-live="polite">

@@ -8,6 +8,7 @@ import { loadData } from './data.js';
 import { $, agoText, dayText, el, link, param } from './dom.js';
 import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
 import { drawProjectMap } from './project-map.js';
+import { renderMine } from './project-mine.js';
 import { COLOURS, light, shortName } from './sky-map.js';
 import { KINDS, plural, TRACKERS, WAITING } from './wording.js';
 
@@ -208,7 +209,12 @@ loadData().then((data) => {
   const name = param('p');
   const group = groups.find((g) => g.name === name);
   $('#owner-badge').textContent = `by ${data.owner.name ?? data.owner.github}`;
-  if (group) renderProject(data, groups, group);
-  else renderIndex(groups, name);
+  data.projects = data.projects ?? [];
+  if (param('mine') !== null || param('view') === 'mine') renderMine(data, param('mine'));
+  else {
+    for (const a of document.querySelectorAll('[data-view]')) a.setAttribute('aria-current', String(a.dataset.view !== 'mine'));
+    if (group) renderProject(data, groups, group);
+    else renderIndex(groups, name);
+  }
   renderChrome(data);
 }).catch(renderError);

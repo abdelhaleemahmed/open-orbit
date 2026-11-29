@@ -19,6 +19,7 @@
       </div>
       <span class="sub">Every public contribution to other projects, from each project's own tracker.</span>
       <div class="navrow">
+        <nav class="switch" aria-label="What to show"><a href="index.html" data-view="contributions">Contributions</a><a href="index.html?view=mine" data-view="mine">My projects</a></nav>
         <a href="index.html">← Space view</a>
         <a id="journey-link" href="journey.html">Journey of one contribution →</a>
         <a href="project.html">All projects</a>
@@ -52,7 +53,7 @@
               <span id="app-meta" class="note"></span>
             </div>
             <svg id="map" viewBox="0 0 1200 280" role="img" aria-label="Every contribution to this project on one lane: one column per day on which something happened, the real date above each column."></svg>
-            <div class="legend">
+            <div class="legend" id="legend">
               <span><i class="dot lane"></i>pull request sent</span>
               <span><i class="dot white-ring"></i>issue or bug report sent</span>
               <span><i class="dot merged"></i>merged</span>
@@ -113,8 +114,8 @@
           <h2 id="h-changed">What changed</h2>
           <p class="note">Built from titles and states only. No AI summary is written here.</p>
           <div class="two">
-            <div><h3>Merged and closed, newest first</h3><ol id="done" class="list"></ol></div>
-            <div><h3>Still open</h3><ol id="open" class="list"></ol></div>
+            <div><h3 id="h-done">Merged and closed, newest first</h3><ol id="done" class="list"></ol></div>
+            <div><h3 id="h-open">Still open</h3><ol id="open" class="list"></ol></div>
           </div>
         </section>
       </section>

@@ -77,3 +77,8 @@ a.chip:hover { color: var(--text); border-color: var(--accent); }
 
 @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* The view switch: contributions or my own projects (?view=mine). */
+.switch { display: inline-flex; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; }
+.switch a { padding: 4px 12px; border-radius: 999px; color: var(--soft); font: 700 13px Inter, system-ui, sans-serif; text-decoration: none; }
+.switch a[aria-current="true"] { background: rgba(167, 139, 250, 0.25); color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--accent); }

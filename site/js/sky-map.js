@@ -19,7 +19,7 @@ export const COLOURS = ['#E879F9', '#60A5FA', '#FB923C', '#A78BFA', '#F472B6', '
   '#A3E635', '#7DD3FC', '#86EFAC', '#FDA4AF', '#38BDF8', '#C084FC', '#F59E0B', '#CBD5E1', '#34D399',
   '#67E8F9', '#F87171', '#FB7185'];
 // The light at a lane's end: red, something waits on me; yellow, open and waiting on others; green, nothing open.
-export const LIGHT = { red: '#EF4444', yellow: '#FACC15', green: '#22C55E' };
+export const LIGHT = { red: '#EF4444', yellow: '#FACC15', green: '#22C55E', grey: '#6B7585' };
 
 function hash01(text) {             // FNV-1a, so each point twinkles the same way on every load
   let h = 0x811c9dc5;
@@ -107,9 +107,27 @@ function createLane(project, index, count, defs, group) {
 }
 
 // One contribution: where it starts, the arc to where it ended (or to now), and its landing.
+// The owner's own projects add two marks, as craft-watch draws them: a commit is a faint dot on the lane,
+// a release a white dot ringed in the lane's colour with its version above (labels kept 70 px apart).
+function drawMark(l, item, from, add) {
+  const p = translate(from);
+  if (item.kind === 'commit') {
+    p.append(el('circle', { r: 2.4, fill: l.colour, 'fill-opacity': 0.8, ...twinkle(item.id) }));  // craft-watch: 1.6 at 0.35, for lanes of ~100 commits; ours are sparser
+  } else {
+    p.append(el('circle', { r: 3.6, fill: '#FFFFFF', stroke: l.colour, 'stroke-width': 1.2, ...twinkle(item.id) }));
+    if (from.x - (l.lastLabel ?? -Infinity) >= 70) {
+      l.lastLabel = from.x;
+      p.append(el('text', { x: 0, y: -10, 'text-anchor': 'middle', fill: '#E8ECF2', 'font-size': 12, 'font-weight': 700, 'font-family': 'JetBrains Mono, ui-monospace, monospace' }, item.title));
+    }
+  }
+  p.firstChild.append(el('title', {}, `${item.kind === 'commit' ? 'Commit' : 'Release'} · ${item.title} · ${item.created_at.slice(0, 10)}`));
+  add(from.x, p, l.lane, item);
+}
+
 function drawItem(l, item, k, scale, add) {
   const at = (iso) => { const x = scale.x(Date.parse(iso)); return { x, y: yOnLane(l.samples, x) }; };
   const from = at(item.created_at);
+  if (item.kind === 'commit' || item.kind === 'release') return drawMark(l, item, from, add);
   const endIso = item.merged_at ?? item.closed_at;
   const to = endIso ? at(endIso) : { x: END_X, y: yOnLane(l.samples, END_X) };
   const lift = arcLift((endIso ? Date.parse(endIso) : scale.end) - Date.parse(item.created_at)) * (k % 2 ? 1 : 0.8);
@@ -203,17 +221,17 @@ function drawTicks(scale) {
   return { g, ticks, skips };
 }
 
-function drawHeadline(count) {
+function drawHeadline(count, [line1, line2] = ['Every arc is a real contribution.', `${count} projects. Public trackers. Watched.`]) {
   const g = el('g', { class: 'map-headline' });
   g.append(
-    el('text', { x: 960, y: 868, 'text-anchor': 'middle', fill: '#E8ECF2', 'font-size': 60, 'font-weight': 800, 'letter-spacing': -1.5 }, 'Every arc is a real contribution.'),
-    el('text', { x: 960, y: 918, 'text-anchor': 'middle', fill: '#C9D1DC', 'font-size': 24, 'font-weight': 600 }, `${count} projects. Public trackers. Watched.`),
+    el('text', { x: 960, y: 868, 'text-anchor': 'middle', fill: '#E8ECF2', 'font-size': 60, 'font-weight': 800, 'letter-spacing': -1.5 }, line1),
+    el('text', { x: 960, y: 918, 'text-anchor': 'middle', fill: '#C9D1DC', 'font-size': 24, 'font-weight': 600 }, line2),
   );
   return g;
 }
 
 // Draws the map into `svg`; returns the events (each part of each contribution, with its x) for replays.
-export function drawMap(svg, data, groups, { showAll = false, days = false, end = Date.parse(data.generated_at) } = {}) {
+export function drawMap(svg, data, groups, { showAll = false, days = false, headline, end = Date.parse(data.generated_at) } = {}) {
   const all = groups.flatMap((g) => g.items);
   const scale = days ? dayScale(all, end) : timeScale(all, end);
   const defs = el('defs', {});
@@ -239,7 +257,7 @@ export function drawMap(svg, data, groups, { showAll = false, days = false, end 
   svg.setAttribute('viewBox', '0 0 1920 1080');
   const { g: tickLines, ticks, skips } = drawTicks(scale);
   const pinned = el('g', { id: 'pinned' });  // dates and names, drawn in screen space by pinned.js
-  svg.replaceChildren(defs, tickLines, group, drawCore(data.owner.name ?? data.owner.github), head, drawHeadline(groups.length), pinned);
+  svg.replaceChildren(defs, tickLines, group, drawCore(data.owner.name ?? data.owner.github), head, drawHeadline(groups.length, headline), pinned);
   return { events, scale, head, lanes, ticks, skips, pinned };
 }
 

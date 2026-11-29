@@ -10,6 +10,7 @@ import { countBy, journeyHref, projectHref, projects, waitingText } from './item
 import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
 import { drawPinned } from './pinned.js';
 import { makeZoom } from './zoom.js';
+import { mineGroups, mineHero, mineSections } from './mine.js';
 import { KINDS, plural, WAITING } from './wording.js';
 
 const WEEK = 7 * 24 * 3600e3;
@@ -17,7 +18,7 @@ const SHOWN = 6;          // per group; the rest are one click away in the filte
 const REPLAY_MS = 30e3;   // the whole history, swept left to right at an even pace
 const params = new URLSearchParams(location.search);
 const view = { data: null, groups: [], map: null, mode: params.get('mode') === 'replay' ? 'replay' : 'live',
-  showAll: params.get('projects') === 'all', active: params.get('active') === '1', collapse: params.get('collapse') === '1', x: END_X, last: 0, looping: false };
+  showAll: params.get('projects') === 'all', active: params.get('active') === '1', collapse: params.get('collapse') === '1', mine: params.get('view') === 'mine', headline: undefined, x: END_X, last: 0, looping: false };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const zoom = makeZoom($('#space'), () => $('#hero').classList.contains('watching'),
   (k, vb) => {
@@ -98,6 +99,24 @@ function renderNews(data) {
     : [el('li', { class: 'note' }, 'No changes on any tracker in the last 7 days.')]));
 }
 
+// "My projects": the same hero, map and sections, filled from the owner's own repositories (mine.js).
+function renderMine(data, groups) {
+  const h = mineHero(data, groups);
+  document.title = 'Contrib Watch · My projects';
+  $('.head-1').textContent = h.head1;
+  $('#total').textContent = h.total;
+  $('#total-word').textContent = h.totalWord;
+  $('#projects').textContent = h.projects;
+  $('#projects-word').textContent = h.projectsWord;
+  $('#summary').textContent = data.projects.length ? h.summary : 'No projects are listed yet: add them to my_projects in collector/config.json.';
+  $('.src-link').textContent = 'Every project, one page each →';
+  $('.src-link').setAttribute('href', 'project.html?view=mine');
+  rotate(h.facts);
+  $('#totals').replaceChildren(...h.totals.map(([n, label]) => { const s = el('span'); s.append(el('strong', {}, n), ` ${label}`); return s; }));
+  view.headline = h.headline;
+  mineSections(data, groups);
+}
+
 function renderPick(groups) {
   $('#pick-row').replaceChildren(...groups.map((p) => el('a', { class: 'pick-app', href: projectHref(p.name), title: p.name }, `${shortName(p.name)} · ${p.items.length}`)));
 }
@@ -119,7 +138,7 @@ function shownGroups() {
 
 function draw() {
   const groups = shownGroups();
-  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.collapse });
+  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.collapse, headline: view.headline });
   $('#active').setAttribute('aria-pressed', String(view.active));
   $('#collapse').setAttribute('aria-pressed', String(view.collapse));
   $('#space').classList.toggle('replay', view.mode === 'replay');
@@ -146,7 +165,7 @@ function show() {
 }
 
 function describe() {
-  return [view.active ? 'active in the last 30 days' : 'everything', view.collapse && 'empty days collapsed'].filter(Boolean).join(' · ');
+  return [view.mine ? 'my projects' : 'contributions', view.active ? 'active in the last 30 days' : 'everything', view.collapse && 'empty days collapsed'].filter(Boolean).join(' · ');
 }
 
 function frame(now) {
@@ -161,6 +180,7 @@ function frame(now) {
 
 function writeUrl() {
   const q = new URLSearchParams();
+  if (view.mine) q.set('view', 'mine');
   if (view.mode === 'replay') q.set('mode', 'replay');
   if (view.showAll) q.set('projects', 'all');
   if (view.active) q.set('active', '1');
@@ -195,11 +215,18 @@ function fitStage() {
 
 loadData().then((data) => {
   view.data = data;
-  view.groups = projects(data.items);
-  renderHero(data, view.groups);
-  renderWaiting(data);
-  renderNews(data);
-  renderPick(view.groups);
+  data.projects = data.projects ?? [];
+  for (const a of document.querySelectorAll('[data-view]')) a.setAttribute('aria-current', String((a.dataset.view === 'mine') === view.mine));
+  if (view.mine) {
+    view.groups = mineGroups(data);
+    renderMine(data, view.groups);
+  } else {
+    view.groups = projects(data.items);
+    renderHero(data, view.groups);
+    renderWaiting(data);
+    renderNews(data);
+    renderPick(view.groups);
+  }
   renderChrome(data);
   $('#bar-status').textContent = $('#status').textContent;
   $('#bar-status').className = $('#status').className;

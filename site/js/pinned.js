@@ -15,7 +15,24 @@ const LABEL_GAP = 70;   // screen px between two date labels
 const TOP = 130;        // names are shown only for lanes between these screen heights
 const BOTTOM = 930;     // clear of the zoom buttons and the totals bar
 
+// A lane may bring its own label (the owner's projects: latest version, commits and releases, activity light).
+function ownLabel(l, y) {
+  const { project, colour, compact } = l;
+  const { tag, line, light: state, why, href } = project.label;
+  const textX = NAME_X + 20;
+  const name = el('text', { x: textX, y: y + (compact ? 5 : 6), fill: colour, 'font-size': compact ? 16 : 18, 'font-weight': 800, class: 'lane-name' });
+  name.append(document.createTextNode(shortName(project.name)),
+    el('tspan', { dx: 8, fill: '#9AA4B2', 'font-size': 12, 'font-weight': 500, 'font-family': MONO }, tag), el('title', {}, project.name));
+  const counts = el('text', { x: textX, y: y + (compact ? 19 : 26), fill: '#FACC15', 'font-size': compact ? 11 : 13, 'font-weight': 700 }, line);
+  const dot = el('circle', { cx: NAME_X + 7, cy: y + (compact ? -4 : -5), r: 5, fill: LIGHT[state], stroke: '#0B0D12', 'stroke-width': 1.5 });
+  dot.append(el('title', {}, why));
+  const link = el('a', { href, 'data-project': project.name });
+  link.append(dot, name, counts);
+  return link;
+}
+
 function nameLabel(l, y) {
+  if (l.project.label) return ownLabel(l, y);
   const { project, colour, compact } = l;
   const items = project.items;
   const open = items.filter((i) => i.state === 'open').length;
