@@ -15,7 +15,7 @@ const SHOWN = 6;          // per group; the rest are one click away in the filte
 const REPLAY_MS = 30e3;   // the whole history, swept left to right at an even pace
 const params = new URLSearchParams(location.search);
 const view = { data: null, groups: [], map: null, mode: params.get('mode') === 'replay' ? 'replay' : 'live',
-  showAll: params.get('projects') === 'all', x: END_X, last: 0, looping: false };
+  showAll: params.get('projects') === 'all', active: params.get('active') === '1', x: END_X, last: 0, looping: false };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bigFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -94,11 +94,20 @@ function renderPick(groups) {
   $('#pick-row').replaceChildren(...groups.map((p) => el('a', { class: 'pick-app', href: projectHref(p.name), title: p.name }, `${shortName(p.name)} · ${p.items.length}`)));
 }
 
+// "Active only": open contributions, the projects that have one, and only the days they were sent on.
+function shownGroups() {
+  if (!view.active) return view.groups;
+  return view.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.state === 'open') }))
+    .filter((g) => g.items.length).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+}
+
 function draw() {
-  view.map = drawMap($('#space'), view.data, view.groups, { showAll: view.showAll });
+  const groups = shownGroups();
+  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.active });
+  $('#active').setAttribute('aria-pressed', String(view.active));
   $('#space').classList.toggle('replay', view.mode === 'replay');
   const more = $('#more');
-  const others = view.groups.length - 8;
+  const others = groups.length - 8;
   more.hidden = others <= 0;
   more.textContent = view.showAll ? 'Show 8 main projects' : `+${others} more projects`;
   more.setAttribute('aria-expanded', String(view.showAll));
@@ -112,9 +121,9 @@ function show() {
   big.hidden = view.mode !== 'replay';
   if (view.mode === 'replay') {
     big.textContent = bigFmt.format(view.map.scale.t(view.x));
-    $('#clock').textContent = 'Replay · all of it in 30 s, each stretch of the time scale at the same pace';
+    $('#clock').textContent = view.active ? 'Replay · active days only, each day at the same pace' : 'Replay · all of it in 30 s, each stretch of the time scale at the same pace';
   } else {
-    $('#clock').textContent = `Now · collected ${agoText(view.data.generated_at)}`;
+    $('#clock').textContent = `${view.active ? 'Active only · open contributions, empty days skipped' : 'Now'} · collected ${agoText(view.data.generated_at)}`;
   }
 }
 
@@ -132,6 +141,7 @@ function writeUrl() {
   const q = new URLSearchParams();
   if (view.mode === 'replay') q.set('mode', 'replay');
   if (view.showAll) q.set('projects', 'all');
+  if (view.active) q.set('active', '1');
   const text = q.toString();
   history.replaceState(null, '', text ? `?${text}` : location.pathname);
 }
@@ -170,14 +180,15 @@ loadData().then((data) => {
   renderChrome(data);
   $('#bar-status').textContent = $('#status').textContent;
   $('#bar-status').className = $('#status').className;
-  if (view.mode === 'replay' || view.showAll) setWatching(true, view.mode);
+  if (view.mode === 'replay' || view.showAll || view.active) setWatching(true, view.mode);
   else setMode('live');
 }).catch(renderError);
 
 for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
 $('#more').addEventListener('click', () => { view.showAll = !view.showAll; writeUrl(); draw(); });
+$('#active').addEventListener('click', () => { view.active = !view.active; setMode(view.mode); });
 $('#watch').addEventListener('click', () => setWatching(true, 'live'));
 $('#watch-replay').addEventListener('click', () => setWatching(true, 'replay'));
-$('#unwatch').addEventListener('click', () => { view.showAll = false; setWatching(false); });
+$('#unwatch').addEventListener('click', () => { view.showAll = false; view.active = false; setWatching(false); });
 addEventListener('resize', fitStage);
 fitStage();

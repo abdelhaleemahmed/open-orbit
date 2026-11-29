@@ -59,6 +59,12 @@ def main():
             page.click("#more")
             all_lanes = page.locator("#space g.lane").count()
             check("landing: '+N more' shows a lane for every project", all_lanes == len({i["project"] for i in data["items"]}))
+            page.goto(base + "?projects=all&active=1", wait_until="networkidle")
+            open_items = [i for i in data["items"] if i["state"] == "open"]
+            drawn = set(page.eval_on_selector_all("#space .evt", "es => es.map(e => e.dataset.id)"))
+            check("landing: 'Active only' draws the open contributions and nothing else",
+                  drawn == {i["id"] for i in open_items}
+                  and page.locator("#space g.lane").count() == len({i["project"] for i in open_items}))
             page.goto(base + "journey.html?state=merged", wait_until="networkidle")
             merged = sum(1 for i in data["items"] if i["state"] == "merged")
             check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))

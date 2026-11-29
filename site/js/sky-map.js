@@ -65,6 +65,31 @@ export function timeScale(items, end) {
   };
 }
 
+// "Active only": the axis holds only the days on which something was sent, each day one equal slot,
+// placed within its slot by the time of day; the empty days between them take no room at all.
+const dayOf = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+export function dayScale(items, end) {
+  const days = [...new Set(items.map((i) => dayOf(Date.parse(i.created_at))))].sort((a, b) => a - b);
+  const w = (END_X - X0) / Math.max(days.length, 1);
+  const slot = (t) => {
+    const d = dayOf(t);
+    let k = days.findIndex((x) => x >= d);
+    if (k < 0) return days.length;          // after the last active day: now
+    return days[k] === d ? k + Math.min(0.999, (t - d) / DAY) : k;
+  };
+  return {
+    days, w, start: days[0], end, maxAge: (end - days[0]) / DAY,
+    x: (t) => Math.min(END_X, X0 + slot(t) * w),
+    t: (x) => {
+      const k = Math.floor((x - X0) / w);
+      if (k < 0) return days[0];
+      if (k >= days.length) return end;
+      return days[k] + (((x - X0) / w) - k) * DAY;
+    },
+  };
+}
+
 function laneY(index, count) {
   const [top, bottom] = count <= MAIN_LANES ? [230, 760] : [170, 780];
   return count === 1 ? CORE.y : top + (index * (bottom - top)) / (count - 1);
@@ -213,6 +238,31 @@ const TICKS = [[1, '1 d'], [7, '7 d'], [30, '1 mo'], [182, '6 mo'], [365, '1 y']
 
 // Faint date ticks so the uneven time scale stays honest.
 function drawTicks(scale) {
+  return scale.days ? drawDayTicks(scale) : drawAgeTicks(scale);
+}
+
+// Active days: a date at the start of each slot where there is room, and the skipped days marked.
+function drawDayTicks(scale) {
+  const g = el('g', {});
+  const fmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  let last = -Infinity;
+  scale.days.forEach((d, k) => {
+    const x = X0 + k * scale.w;
+    const gap = k ? Math.round((d - scale.days[k - 1]) / DAY) - 1 : 0;
+    g.append(el('line', { x1: x, y1: 160, x2: x, y2: 790, stroke: '#FFFFFF', 'stroke-opacity': gap ? 0.16 : 0.06, 'stroke-dasharray': gap ? '6 4' : '2 6' }));
+    if (x - last >= 70) {
+      g.append(el('text', { x, y: 148, 'text-anchor': 'start', fill: '#9AA4B2', 'font-size': 13, 'font-family': MONO }, fmt.format(d)));
+      last = x;
+    }
+    if (gap > 0 && scale.w >= 40) {
+      g.append(el('text', { x, y: 808, 'text-anchor': 'middle', fill: '#6B7585', 'font-size': 11, 'font-family': MONO }, `${gap} d skipped`));
+    }
+  });
+  g.append(el('text', { x: END_X, y: 148, 'text-anchor': 'end', fill: '#9AA4B2', 'font-size': 13, 'font-family': MONO }, 'now'));
+  return g;
+}
+
+function drawAgeTicks(scale) {
   const g = el('g', {});
   const fmt = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' });
   const ticks = [[X0, `${fmt.format(scale.start)}`, 'start'], [END_X, 'now', 'end']];
@@ -238,8 +288,9 @@ function drawHeadline(count) {
 }
 
 // Draws the map into `svg`; returns the events (each part of each contribution, with its x) for replays.
-export function drawMap(svg, data, groups, { showAll = false, end = Date.parse(data.generated_at) } = {}) {
-  const scale = timeScale(data.items, end);
+export function drawMap(svg, data, groups, { showAll = false, days = false, end = Date.parse(data.generated_at) } = {}) {
+  const all = groups.flatMap((g) => g.items);
+  const scale = days ? dayScale(all, end) : timeScale(all, end);
   const defs = el('defs', {});
   const bloom = el('filter', { id: 'bloom', x: '-50%', y: '-50%', width: '200%', height: '200%' });
   bloom.append(el('feGaussianBlur', { stdDeviation: 5 }));
