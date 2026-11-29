@@ -1,0 +1,19 @@
+# tests.yml -- run the collector's tests on every push and pull request.
+# Its own file because it needs no secret and no write permission at all, unlike the two
+# scheduled jobs; a change that breaks a rule is caught before the next collection runs.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 --version && python3 -m unittest discover -s tests -t . -v

@@ -1,17 +1,43 @@
 # contrib-watch
 
 A static page that follows one person's public contributions to other projects:
-pull requests, issues and bug reports on GitHub, Redmine and Bugzilla, and where
-each one stands.
+pull requests and issues on GitHub, issues on a project's Redmine, bug reports on a
+Bugzilla, and where each one stands - open, merged or closed, and who acts next.
 
-Public records only. A state is shown as the tracker reports it; nothing is inferred.
+Public records only. A state is shown as the tracker reports it; nothing is guessed.
 
 ## Layout
 
-- `collector/`: Python (standard library only). Asks each tracker for the owner's
-  public records and writes `data/contributions.json`.
-- `site/`: the static page (plain HTML, CSS and JavaScript) that reads that file.
-- `tests/`: the collector's tests, with every network call replaced.
-- `.github/workflows/`: collect on a schedule; deploy the page to GitHub Pages.
+- `collector/` - Python 3 (standard library only). One file per tracker (`github.py`,
+  `redmine.py`, `bugzilla.py`, `manual.py`), the record every item becomes (`model.py`),
+  safe writing and history (`store.py`), and the run (`__main__.py`). Configured in
+  `collector/config.json`.
+- `data/` - `contributions.json` (written by the collector, not committed),
+  `history/` (one small file per day, committed), `manual.json` (hand-written entries).
+- `site/` - the page: plain HTML, CSS and JavaScript modules, no build step.
+- `tests/` - `unittest` tests with the network replaced; `browser_smoke.py` for the page.
+- `tools/serve.py` - local preview.
+- `.github/workflows/` - collect every three hours, deploy to GitHub Pages, run the tests.
 
-The design follows craft-watch (github.com/overprivileged/craft-watch, MIT).
+## Run it locally
+
+```sh
+GITHUB_TOKEN=$(gh auth token) python3 -m collector   # writes data/contributions.json
+python3 tools/serve.py                               # http://127.0.0.1:4321/
+python3 -m unittest discover -s tests -t .           # the tests
+```
+
+The token is read from the environment only and is never printed or stored.
+
+## Publish it
+
+1. Push this folder as a repository on GitHub.
+2. Settings > Pages > Source: GitHub Actions.
+3. Settings > Variables > Actions: `PAGES_ENABLED` = `true`.
+4. Actions > Update data > Run workflow (later runs follow the schedule).
+
+## Credits
+
+The look and several ideas come from craft-watch
+(github.com/overprivileged/craft-watch), Copyright (c) 2026 Overprivileged, MIT License;
+its licence is in `LICENSES/craft-watch-MIT.txt`, and each file that copies from it says so.

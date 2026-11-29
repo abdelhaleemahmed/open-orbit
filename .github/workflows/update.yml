@@ -1,0 +1,67 @@
+# update.yml -- collect the owner's contributions on a schedule and hand the data to the deploy.
+# Its own file because collecting and publishing are separate jobs with separate permissions, as in
+# craft-watch (.github/workflows/update.yml, MIT, see LICENSES/): this one may write the repository
+# (one small history file a day), the deploy may write Pages. Actions are pinned to commits.
+name: Update data
+
+on:
+  # Every three hours, at minute 23: off the busy top of the hour, which GitHub's documentation
+  # names as the time scheduled runs are most often delayed or dropped.
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # The previous run's data file: a tracker that fails this time keeps its last good items.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: data/contributions.json
+          key: contributions-v1-${{ github.run_id }}
+          restore-keys: contributions-v1-
+
+      - name: Run the tests
+        run: python3 -m unittest discover -s tests -t .
+
+      - name: Collect public contributions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -m collector
+
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always() && hashFiles('data/contributions.json') != ''
+        with:
+          path: data/contributions.json
+          key: contributions-v1-${{ github.run_id }}
+
+      # The site gets the data through an artifact, not a commit.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: contributions
+          path: data/contributions.json
+          retention-days: 2
+
+      - name: Commit the daily history file (only when it is new)
+        run: |
+          if [ -n "$(git status --porcelain data/history)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/history
+            git commit -m "Daily snapshot $(date -u +%F)"
+            git pull --rebase --quiet
+            git push --quiet
+          else
+            echo "No new history file today."
+          fi
