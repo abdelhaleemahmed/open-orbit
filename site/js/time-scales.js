@@ -1,7 +1,8 @@
 // The map's two time scales: where a moment sits on a lane, and back again (for the replay's date).
 // Its own file because the scale is the map's one real decision about time: craft-watch stretches its
 // 30 days; contributions span years, so the normal view uses a log scale of age, and "Active only" uses
-// one equal slot per day on which something was sent, so the empty days between take no room.
+// one equal slot per day on which something happened (sent, merged, closed), so the empty days between
+// take no room.
 export const X0 = 270;      // the oldest contribution (the core is at x 230)
 export const END_X = 1560;  // now
 const DAY = 24 * 3600e3;
@@ -24,7 +25,8 @@ export function timeScale(items, end) {
 const dayOf = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 export function dayScale(items, end) {
-  const days = [...new Set(items.map((i) => dayOf(Date.parse(i.created_at))))].sort((a, b) => a - b);
+  const moments = items.flatMap((i) => [i.created_at, i.merged_at ?? i.closed_at]).filter(Boolean).map(Date.parse);
+  const days = [...new Set(moments.map(dayOf))].sort((a, b) => a - b);
   const w = (END_X - X0) / Math.max(days.length, 1);
   const slot = (t) => {
     const d = dayOf(t);

@@ -5,6 +5,7 @@ the collector's tests must not depend on. It starts tools/serve.py on a free por
 and checks a few things only a browser can: no script error, the counts drawn, the filters working.
     python3 tests/browser_smoke.py [path to a chromium binary]
 """
+import datetime as dt
 import json
 import os
 import socket
@@ -60,11 +61,27 @@ def main():
             all_lanes = page.locator("#space g.lane").count()
             check("landing: '+N more' shows a lane for every project", all_lanes == len({i["project"] for i in data["items"]}))
             page.goto(base + "?projects=all&active=1", wait_until="networkidle")
-            open_items = [i for i in data["items"] if i["state"] == "open"]
+            end = dt.datetime.fromisoformat(data["generated_at"].replace("Z", "+00:00"))
+            active = [i for i in data["items"] if end - max(
+                dt.datetime.fromisoformat(i[k].replace("Z", "+00:00"))
+                for k in ("created_at", "updated_at", "merged_at", "closed_at") if i[k]) <= dt.timedelta(days=30)]
             drawn = set(page.eval_on_selector_all("#space .evt", "es => es.map(e => e.dataset.id)"))
-            check("landing: 'Active only' draws the open contributions and nothing else",
-                  drawn == {i["id"] for i in open_items}
-                  and page.locator("#space g.lane").count() == len({i["project"] for i in open_items}))
+            check(f"landing: 'Active only' draws the {len(active)} contributions active in 30 days, merges too",
+                  drawn == {i["id"] for i in active} and any(i["state"] == "merged" for i in active)
+                  and page.locator("#space g.lane").count() == len({i["project"] for i in active}))
+            view_box = lambda: [float(n) for n in page.get_attribute("#space", "viewBox").split()]
+            page.click("#zoom-in")
+            zoomed = view_box()
+            box = page.locator("#space").bounding_box()
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] / 2 + 200, box["y"] + box["height"] / 2 + 60, steps=8)
+            page.mouse.up()
+            dragged = view_box()
+            page.click("#zoom-reset")
+            check("landing: zoom in, drag to move, reset",
+                  zoomed[2] == 1280 and dragged[0] < zoomed[0] and dragged[1] < zoomed[1]
+                  and view_box() == [0, 0, 1920, 1080])
             page.goto(base + "journey.html?state=merged", wait_until="networkidle")
             merged = sum(1 for i in data["items"] if i["state"] == "merged")
             check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))

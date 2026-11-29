@@ -8,6 +8,7 @@ import { loadData } from './data.js';
 import { $, agoText, dayText, el, link } from './dom.js';
 import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
 import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
+import { makeZoom } from './zoom.js';
 import { KINDS, plural, WAITING } from './wording.js';
 
 const WEEK = 7 * 24 * 3600e3;
@@ -17,6 +18,8 @@ const params = new URLSearchParams(location.search);
 const view = { data: null, groups: [], map: null, mode: params.get('mode') === 'replay' ? 'replay' : 'live',
   showAll: params.get('projects') === 'all', active: params.get('active') === '1', x: END_X, last: 0, looping: false };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const zoom = makeZoom($('#space'), () => $('#hero').classList.contains('watching'),
+  (k) => { $('#zoom-level').textContent = `${k.toFixed(1)}×`; $('#zoom-reset').disabled = k === 1; });
 const bigFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
 function facts(data) {
@@ -94,10 +97,18 @@ function renderPick(groups) {
   $('#pick-row').replaceChildren(...groups.map((p) => el('a', { class: 'pick-app', href: projectHref(p.name), title: p.name }, `${shortName(p.name)} · ${p.items.length}`)));
 }
 
-// "Active only": open contributions, the projects that have one, and only the days they were sent on.
+// "Active only": contributions with any activity on their tracker in the last 30 days (sent, updated,
+// merged, closed), the projects that have one, and only the days on which something happened.
+const ACTIVE_MS = 30 * 24 * 3600e3;
+function isActive(item, end) {
+  const last = Math.max(...[item.created_at, item.updated_at, item.merged_at, item.closed_at].filter(Boolean).map(Date.parse));
+  return end - last <= ACTIVE_MS;
+}
+
 function shownGroups() {
   if (!view.active) return view.groups;
-  return view.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.state === 'open') }))
+  const end = Date.parse(view.data.generated_at);
+  return view.groups.map((g) => ({ ...g, items: g.items.filter((i) => isActive(i, end)) }))
     .filter((g) => g.items.length).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
 }
 
@@ -111,6 +122,7 @@ function draw() {
   more.hidden = others <= 0;
   more.textContent = view.showAll ? 'Show 8 main projects' : `+${others} more projects`;
   more.setAttribute('aria-expanded', String(view.showAll));
+  zoom.apply();  // drawing resets the viewBox; keep the reader's zoom and place
   show();
 }
 
@@ -123,7 +135,7 @@ function show() {
     big.textContent = bigFmt.format(view.map.scale.t(view.x));
     $('#clock').textContent = view.active ? 'Replay · active days only, each day at the same pace' : 'Replay · all of it in 30 s, each stretch of the time scale at the same pace';
   } else {
-    $('#clock').textContent = `${view.active ? 'Active only · open contributions, empty days skipped' : 'Now'} · collected ${agoText(view.data.generated_at)}`;
+    $('#clock').textContent = `${view.active ? 'Active only · anything active in the last 30 days, empty days skipped' : 'Now'} · collected ${agoText(view.data.generated_at)}`;
   }
 }
 
@@ -189,6 +201,9 @@ $('#more').addEventListener('click', () => { view.showAll = !view.showAll; write
 $('#active').addEventListener('click', () => { view.active = !view.active; setMode(view.mode); });
 $('#watch').addEventListener('click', () => setWatching(true, 'live'));
 $('#watch-replay').addEventListener('click', () => setWatching(true, 'replay'));
-$('#unwatch').addEventListener('click', () => { view.showAll = false; view.active = false; setWatching(false); });
+$('#unwatch').addEventListener('click', () => { view.showAll = false; view.active = false; zoom.reset(); setWatching(false); });
+$('#zoom-in').addEventListener('click', () => zoom.zoomIn());
+$('#zoom-out').addEventListener('click', () => zoom.zoomOut());
+$('#zoom-reset').addEventListener('click', () => zoom.reset());
 addEventListener('resize', fitStage);
 fitStage();
