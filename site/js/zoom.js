@@ -1,4 +1,5 @@
-// Zoom and drag for the map: + / − / reset buttons, the mouse wheel, a double-click, and dragging to move.
+// Zoom and drag for the map: + / − / reset buttons, the mouse wheel, a double-click, dragging to move, and
+// on a touch screen a two-finger pinch (one finger at 1x is left to the page, which scrolls sideways on a phone).
 // Its own file because it is the only code that changes what part of the map is seen, and it does that
 // one way only: by changing the SVG's viewBox, so nothing is redrawn and every label stays sharp.
 // The map is a 1920x1080 drawing; the zoom keeps from 1x (all of it) to 8x, and never leaves the drawing.
@@ -53,11 +54,28 @@ export function makeZoom(svg, enabled = () => true, onChange = () => {}) {
   svg.addEventListener('dblclick', (e) => { if (!enabled()) return; e.preventDefault(); zoomBy(2, at(e.clientX, e.clientY)); });
 
   let drag = null;
+  const touches = new Map();  // the fingers on the map, for a pinch
+  let pinch = null;
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const middle = () => { const [a, b] = [...touches.values()]; return at((a.x + b.x) / 2, (a.y + b.y) / 2); };
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !enabled()) return;
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) { drag = null; pinch = { d: spread() }; svg.classList.add('pinching'); return; }
+      if (v.k === 1) return;  // one finger at 1x: the page scrolls
+    }
     drag = { x: e.clientX, y: e.clientY, cx: v.cx, cy: v.cy, moved: false, id: e.pointerId };
   });
   svg.addEventListener('pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) {
+      e.preventDefault();
+      const d = spread();
+      if (pinch.d > 0) zoomBy(d / pinch.d, middle());
+      pinch.d = d;
+      return;
+    }
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
@@ -67,7 +85,9 @@ export function makeZoom(svg, enabled = () => true, onChange = () => {}) {
     v.cy = drag.cy - dy * unit();
     apply();
   });
-  const end = () => {
+  const end = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2 && pinch) { pinch = null; svg.classList.remove('pinching'); quietUntil = performance.now() + 300; }
     if (drag?.moved) quietUntil = performance.now() + 300;
     svg.classList.remove('dragging');
     drag = null;

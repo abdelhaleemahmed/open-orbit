@@ -5,7 +5,7 @@
 // window follow craft-watch (site/app.js, site/landing.js), MIT License: see LICENSES/craft-watch-MIT.txt.
 import { renderChrome, renderError } from './chrome.js';
 import { loadData } from './data.js';
-import { $, agoText, dayText, el, link } from './dom.js';
+import { $, agoText, dayText, el, link, svgEl } from './dom.js';
 import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
 import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
 import { drawPinned } from './pinned.js';
@@ -161,6 +161,11 @@ function windowed(groups) {
 function draw() {
   const { groups, since } = windowed(shownGroups());
   view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.collapse, since: view.collapse ? null : since, headline: view.headline });
+  view.emptyMap = !groups.length;
+  if (!groups.length) {  // a window with nothing in it says so, rather than show an empty sky
+    const lines = since ? ['Nothing happened', `in ${REPLAYS[view.mode]}.`] : ['Nothing to show', 'with these settings.'];
+    lines.forEach((line, k) => $('#space').append(svgEl('text', { x: 960, y: 500 + k * 40, 'text-anchor': 'middle', fill: '#C9D1DC', 'font-size': 30, 'font-weight': 700 }, line)));
+  }
   $('#active').setAttribute('aria-pressed', String(view.active));
   $('#collapse').setAttribute('aria-pressed', String(view.collapse));
   $('#space').classList.toggle('replay', replaying());
@@ -228,12 +233,22 @@ function setMode(mode) {
 
 function setWatching(on, mode = 'live') {
   $('#hero').classList.toggle('watching', on);
+  fitStage();
   setMode(on ? mode : 'live');
 }
 
-// The stage is a fixed 1920x1080 canvas; scale it to fit whatever window it is in.
+// The stage is a fixed 1920x1080 canvas; scale it to fit whatever window it is in. On a phone's map view it
+// keeps the screen's height instead (below the controls' row) and is swiped sideways, opening at "now".
+const PHONE = 700;
 function fitStage() {
-  document.documentElement.style.setProperty('--scale', String(Math.min(innerWidth / 1920, innerHeight / 1080)));
+  const phoneMap = innerWidth <= PHONE && $('#hero').classList.contains('watching');
+  const s = phoneMap ? Math.max(0.3, (innerHeight - 56) / 1080) : Math.min(innerWidth / 1920, innerHeight / 1080);
+  const root = document.documentElement.style;
+  root.setProperty('--scale', String(s));
+  root.setProperty('--stage-left', `${phoneMap ? 0 : (innerWidth - 1920 * s) / 2}px`);
+  root.setProperty('--stage-top', `${phoneMap ? 0 : (innerHeight - 1080 * s) / 2}px`);
+  // Open at "now" (the right end); an empty map opens at its middle, where it says why it is empty.
+  if (phoneMap) requestAnimationFrame(() => { const v = $('.viewport'); v.scrollLeft = view.emptyMap ? (v.scrollWidth - v.clientWidth) / 2 : v.scrollWidth; });
 }
 
 loadData().then((data) => {

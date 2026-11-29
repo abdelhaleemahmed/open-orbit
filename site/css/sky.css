@@ -43,10 +43,16 @@ body.landing { background: #05060A; }
 }
 @keyframes twinkle { 50% { opacity: 0.25; } }
 
-.brand, .controls, .clock, .bigclock, .bar { z-index: 2; }
+.brand, .clock, .bigclock, .bar { z-index: 2; }
 .brand { position: absolute; left: 56px; top: 44px; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
 .brand span { color: var(--accent); }
-.controls { position: absolute; right: 56px; top: 40px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* The controls and the zoom are outside the stage (a phone shows them full size); on a wide screen they are
+   placed and scaled exactly where they would be on the 1920x1080 stage (--scale, --stage-left, --stage-top). */
+.hero > .controls {
+  position: absolute; z-index: 5; top: calc(var(--stage-top, 0px) + 40px * var(--scale, 1)); right: calc(var(--stage-left, 0px) + 56px * var(--scale, 1));
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 1300px;
+  transform: scale(var(--scale, 1)); transform-origin: top right;
+}
 .controls button {
   min-height: 36px; padding: 7px 13px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
   background: rgba(5, 6, 10, 0.6); color: var(--soft); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;
@@ -97,7 +103,10 @@ body.landing { background: #05060A; }
 }
 #space a:hover text, #space a:focus-visible text { text-decoration: underline; }
 /* Zoom and drag (zoom.js): only in the watching view; the map grabs, the buttons sit above the bar. */
-.zoom { position: absolute; right: 56px; bottom: 72px; z-index: 2; display: flex; align-items: center; gap: 8px; }
+.hero > .zoom {
+  position: absolute; z-index: 5; bottom: calc(var(--stage-top, 0px) + 72px * var(--scale, 1)); right: calc(var(--stage-left, 0px) + 56px * var(--scale, 1));
+  display: flex; align-items: center; gap: 8px; transform: scale(var(--scale, 1)); transform-origin: bottom right;
+}
 .zoom button {
   min-width: 40px; min-height: 36px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
   background: rgba(5, 6, 10, 0.75); color: var(--text); font: 700 18px Inter, system-ui, sans-serif; cursor: pointer;
@@ -118,7 +127,7 @@ body.landing { background: #05060A; }
 .hero { position: relative; height: 100vh; min-height: 640px; overflow: hidden; }
 .hero:not(.watching) .controls, .hero:not(.watching) .brand, .hero:not(.watching) .clock,
 .hero:not(.watching) .bigclock, .hero:not(.watching) .bar, .hero:not(.watching) .map-headline { display: none; }
-.hero.watching { position: fixed; inset: 0; z-index: 50; min-height: 0; }
+.hero.watching { position: fixed; inset: 0; z-index: 50; min-height: 0; background: #05060A; }
 .hero.watching .overlay { display: none; }
 .controls .unwatch { border-color: rgba(196, 181, 253, 0.5); }
 .overlay {
@@ -186,4 +195,23 @@ body.landing { background: #05060A; }
 @media (prefers-reduced-motion: reduce) {
   .stars2, .core, .ring, .twinkle, .twinkle-soft, .arc-wave, .lane-wave, #space.replay .evt { animation: none; }
   .lane-wave { display: none; }
+}
+
+/* Phones, the map view: craft-watch shrinks the whole stage to the phone's width, too small to read. Here the
+   stage keeps the screen's height, opens at "now" (the right end) and is swiped sideways to go back in time;
+   the controls are one row you can swipe along, the zoom sits at the bottom, both at full size. */
+@media (max-width: 700px) {
+  .hero.watching .viewport { overflow-x: auto; overflow-y: hidden; top: 56px; }
+  .hero.watching .stage { left: 0; top: 50%; transform: translateY(-50%) scale(var(--scale, 1)); transform-origin: left center; }
+  .hero.watching > .controls {
+    position: fixed; top: 0; left: 0; right: 0; max-width: none; height: 56px; padding: 10px; box-sizing: border-box;
+    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; transform: none; background: rgba(5, 6, 10, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .hero.watching > .controls > * { flex: 0 0 auto; }
+  .hero.watching > .zoom { position: fixed; bottom: calc(64px * var(--scale, 1) + 10px); right: 12px; transform: none; }
+  .hero.watching > .zoom .zoom-hint { display: none; }
+  .hero.watching #space:not(.zoomed) { touch-action: pan-x pan-y; }
+  .section { padding: 40px 18px; }
+  .section h2 { font-size: 24px; }
 }

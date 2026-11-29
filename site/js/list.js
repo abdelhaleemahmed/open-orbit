@@ -205,7 +205,7 @@ function render() {
 function mineWords() {
   for (const a of document.querySelectorAll('[data-view]')) a.setAttribute('aria-current', String(a.dataset.view === 'mine'));
   $('#all-title').textContent = 'All changes';
-  $('#all-title').nextElementSibling.textContent = 'Every commit in my listed projects (the newest 100 of each) that matches the filters. Click a row to move the journey and the X-RAY above to it. The filters are kept in the address.';
+  $('#all > p.note').textContent = 'Every commit in my listed projects (the newest 100 of each) that matches the filters. Click a row to move the journey and the X-RAY above to it. The filters are kept in the address.';
   $('#speed').previousElementSibling.textContent = 'Commits and releases, per active day';
   const rows = $('#lanes').parentElement.previousElementSibling;
   rows.textContent = 'Each row is one commit on a timeline of active days (days with nothing happening are left out; the dates above are real). A white dot is when it was written, a green dot when it was first in a release, an amber ring is still waiting for one. The square at the end is its checks result. Stars are releases. A change counts as shipped only when a release was published after it.';

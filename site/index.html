@@ -20,7 +20,20 @@
         <div class="stars2" aria-hidden="true"></div>
 
         <div class="brand">CONTRIB<span> WATCH</span></div>
-        <div class="controls" role="group" aria-label="Time and projects">
+        <p id="clock" class="clock"></p>
+        <p id="bigclock" class="bigclock" hidden></p>
+
+        <svg id="space" viewBox="0 0 1920 1080" role="img" aria-label="The owner at the core, one lane per project. Each contribution starts as a dot on its lane on the day it was sent. Dotted arcs land on a white dot when it was merged; open ones run on to now; closed ones fade below the lane. A red ring marks one that waits on the owner."></svg>
+
+        <footer class="bar">
+          <p id="totals" class="totals"></p>
+          <p id="bar-status" class="status">Loading data…</p>
+        </footer>
+      </main>
+    </div>
+
+    <!-- Outside the scaled stage, so a phone can show them at full size (sky.css places them on the stage). -->
+    <div class="controls" role="group" aria-label="Time and projects">
           <nav class="switch in-controls" aria-label="What to show">
             <a href="index.html" data-view="contributions">Contributions</a><a href="index.html?view=mine" data-view="mine">My projects</a>
           </nav>
@@ -33,24 +46,13 @@
           <button type="button" id="collapse" aria-pressed="false" title="Every day with activity gets one equal column, whatever the gap; the real dates stay above">Collapse empty days</button>
           <button type="button" id="more" aria-expanded="false" hidden></button>
         </div>
-        <div class="zoom" role="group" aria-label="Zoom the map">
+    <div class="zoom" role="group" aria-label="Zoom the map">
           <button type="button" id="zoom-out" title="Zoom out">−</button>
           <span id="zoom-level" class="zoom-level">1.0×</span>
           <button type="button" id="zoom-in" title="Zoom in (or use the mouse wheel, or double-click)">+</button>
           <button type="button" id="zoom-reset" title="Show the whole map" disabled>Reset</button>
           <span class="zoom-hint">wheel or double-click to zoom · drag to move</span>
         </div>
-        <p id="clock" class="clock"></p>
-        <p id="bigclock" class="bigclock" hidden></p>
-
-        <svg id="space" viewBox="0 0 1920 1080" role="img" aria-label="The owner at the core, one lane per project. Each contribution starts as a dot on its lane on the day it was sent. Dotted arcs land on a white dot when it was merged; open ones run on to now; closed ones fade below the lane. A red ring marks one that waits on the owner."></svg>
-
-        <footer class="bar">
-          <p id="totals" class="totals"></p>
-          <p id="bar-status" class="status">Loading data…</p>
-        </footer>
-      </main>
-    </div>
 
     <div class="overlay">
       <nav class="switch" aria-label="What to show">

@@ -163,6 +163,19 @@ def main():
             check("project: 'What's new' uses craft-watch's plain groups", set(heads) <= {"New", "Fixed", "Faster", "Languages", "Other changes"})
             page.goto(base + "project.html", wait_until="networkidle")
             check("projects: one card per project", page.locator("#counters a").count() == len({i["project"] for i in data["items"]}))
+            # Phones: no page is wider than the screen, and the map view's controls are at full size.
+            phone = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True).new_page()
+            phone.on("pageerror", lambda e: errors.append(str(e)))
+            wide = []
+            for url in ["", "?view=mine", "?projects=all", "project.html?p=" + busiest.replace("/", "%2F"), "project.html",
+                        "journey.html#all", "journey.html?view=mine#all", "check.html"] + ([f"project.html?mine={name}"] if mine else []):
+                phone.goto(base + url, wait_until="networkidle")
+                if phone.evaluate("document.documentElement.scrollWidth") > 390:
+                    wide.append(url or "index.html")
+            phone.goto(base + "?projects=all", wait_until="networkidle")
+            button = phone.locator(".hero > .controls #unwatch").bounding_box()
+            check(f"phone: no page wider than the screen{(' - too wide: ' + ', '.join(wide)) if wide else ''}; map controls full size",
+                  not wide and button is not None and button["height"] >= 30)
             check("no script errors on any page", not errors)
             browser.close()
     finally:

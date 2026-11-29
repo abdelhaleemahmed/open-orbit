@@ -83,3 +83,15 @@ a.chip:hover { color: var(--text); border-color: var(--accent); }
 .switch a { padding: 4px 12px; border-radius: 999px; color: var(--soft); font: 700 13px Inter, system-ui, sans-serif; text-decoration: none; }
 .switch a[aria-current="true"] { background: rgba(167, 139, 250, 0.25); color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--accent); }
 .burst { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); font-weight: 700; font-size: 14px; }
+
+/* Phones: the hero is a 1920x1080 drawing; shrunk to a phone's width it cannot be read, so it keeps a readable
+   width and is swiped sideways. The toolbar sits above it instead of over it, and wide filters wrap. */
+.filters label { max-width: 100%; }
+.filters select { min-width: 0; }
+@media (max-width: 700px) {
+  .toolbar { position: static; justify-content: flex-end; padding: 10px 16px 0; }
+  .hero { overflow-x: auto; }
+  .hero svg { width: 1150px; max-width: none; }
+  .filters label { flex-wrap: wrap; }
+  .filters select { flex: 1 1 auto; }
+}
