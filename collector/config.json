@@ -1,10 +1,32 @@
 {
-  "owner": {"github": "abdelhaleemahmed", "name": "Ahmed Abdelhaleem Ahmed"},
+  "owner": {
+    "github": "abdelhaleemahmed",
+    "name": "Ahmed Abdelhaleem Ahmed"
+  },
   "redmine": [
-    {"name": "Foreman", "base": "https://projects.theforeman.org", "user_id": 89649}
+    {
+      "name": "Foreman",
+      "base": "https://projects.theforeman.org",
+      "user_id": 89649
+    }
   ],
   "bugzilla": [
-    {"name": "kernel", "base": "https://bugzilla.kernel.org", "ids": []}
+    {
+      "name": "kernel",
+      "base": "https://bugzilla.kernel.org",
+      "ids": []
+    }
   ],
-  "manual": "data/manual.json"
+  "manual": "data/manual.json",
+  "my_projects": [
+    "vmctl",
+    "mhvtl-console",
+    "bmr-console",
+    "slimv",
+    "servewise",
+    "winpe-ssh",
+    "interactive-tutorials",
+    "Arabic-os-learning-platform",
+    "C-Programming-Code"
+  ]
 }

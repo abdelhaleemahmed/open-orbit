@@ -3,14 +3,16 @@
 Its own file because it is the only place that knows the whole run: which sources exist
 (from collector/config.json), what to do when one fails (keep its last good items,
 marked stale), when to publish at all (at least half the sources answered), and the
-daily history. Run from the code folder:  GITHUB_TOKEN=... python3 -m collector
+daily history. The owner's own projects ("my_projects") are read after the contributions and
+kept apart: if GitHub fails for them, the last good list stays, marked stale, and the
+contributions are published all the same. Run from the code folder:  GITHUB_TOKEN=... python3 -m collector
 """
 import datetime as dt
 import json
 import os
 import sys
 
-from . import bugzilla, github, manual, redmine
+from . import bugzilla, github, manual, redmine, repos
 from .store import last_good, read_json, write_atomic, write_history
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +32,26 @@ def sources(config):
     path = os.path.join(ROOT, config.get("manual", "data/manual.json"))
     out.append(("manual", lambda: manual.collect(path)))
     return out
+
+
+def my_projects(config, previous, stamp, log, collect=None):
+    """(projects, source entry) for the owner's listed repositories; the last good list if GitHub fails."""
+    listed = config.get("my_projects", [])
+    if not listed:
+        return [], None
+    collect = collect or (lambda: repos.collect(config["owner"]["github"], listed))
+    try:
+        found, note = collect()
+        log(f"ok    projects: {note}")
+        return found, {"name": "projects", "ok": True, "count": len(found), "note": note,
+                       "collected_at": stamp, "error": None, "stale_since": None}
+    except Exception as e:  # the owner's projects failing must not stop the contributions
+        old = next((s for s in previous.get("sources", []) if s["name"] == "projects"), None) or {}
+        kept = previous.get("projects", [])
+        log(f"FAIL  projects: {e} (kept {len(kept)} from the last good run)")
+        return kept, {"name": "projects", "ok": False, "count": len(kept), "note": None,
+                      "collected_at": old.get("collected_at"), "error": str(e),
+                      "stale_since": old.get("stale_since") or old.get("collected_at") or stamp}
 
 
 def run(config, now=None, out_path=OUT, data_dir=DATA, log=print):
@@ -60,8 +82,10 @@ def run(config, now=None, out_path=OUT, data_dir=DATA, log=print):
         log(f"only {answered} of {len(entries)} sources answered: {out_path} was not replaced")
         return 1
     items.sort(key=lambda i: i.get("updated_at") or "", reverse=True)
+    mine, entry = my_projects(config, previous, stamp, log)
     write_atomic(out_path, {"generated_at": stamp, "owner": config["owner"],
-                            "sources": entries, "items": items})
+                            "sources": entries + ([entry] if entry else []), "items": items,
+                            "projects": mine})
     log(f"wrote {out_path}: {len(items)} items from {answered} of {len(entries)} sources")
     written = write_history(data_dir, items, stamp[:10])
     if written:
