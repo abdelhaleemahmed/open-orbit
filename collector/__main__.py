@@ -1,0 +1,79 @@
+"""One collection run: ask every configured tracker, merge, and publish data/contributions.json.
+
+Its own file because it is the only place that knows the whole run: which sources exist
+(from collector/config.json), what to do when one fails (keep its last good items,
+marked stale), when to publish at all (at least half the sources answered), and the
+daily history. Run from the code folder:  GITHUB_TOKEN=... python3 -m collector
+"""
+import datetime as dt
+import json
+import os
+import sys
+
+from . import bugzilla, github, manual, redmine
+from .store import last_good, read_json, write_atomic, write_history
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "data")
+OUT = os.path.join(DATA, "contributions.json")
+
+
+def sources(config):
+    """(name, callable) for every configured source, in a fixed order."""
+    out = [("github", lambda: github.collect(config["owner"]["github"]))]
+    for r in config.get("redmine", []):
+        out.append((f"redmine:{r['name']}",
+                    lambda r=r: redmine.collect(r["base"], r["name"], r["user_id"])))
+    for b in config.get("bugzilla", []):
+        out.append((f"bugzilla:{b['name']}",
+                    lambda b=b: bugzilla.collect(b["base"], b["name"], b.get("ids", []))))
+    path = os.path.join(ROOT, config.get("manual", "data/manual.json"))
+    out.append(("manual", lambda: manual.collect(path)))
+    return out
+
+
+def run(config, now=None, out_path=OUT, data_dir=DATA, log=print):
+    """Collect from every source; returns the exit status (0 published, 1 not published)."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    previous = read_json(out_path, {})
+    items, entries = [], []
+    for name, collect in sources(config):
+        try:
+            records, note = collect()
+            for r in records:
+                r["source"] = name
+            items += records
+            entries.append({"name": name, "ok": True, "count": len(records), "note": note,
+                            "collected_at": stamp, "error": None, "stale_since": None})
+            log(f"ok    {name}: {note}")
+        except Exception as e:  # one tracker failing must not stop the others
+            kept, old = last_good(previous, name)
+            items += kept
+            since = (old or {}).get("stale_since") or (old or {}).get("collected_at") or stamp
+            entries.append({"name": name, "ok": False, "count": len(kept), "note": None,
+                            "collected_at": (old or {}).get("collected_at"), "error": str(e),
+                            "stale_since": since})
+            log(f"FAIL  {name}: {e} (kept {len(kept)} items from the last good run)")
+    answered = sum(1 for e in entries if e["ok"])
+    if answered * 2 < len(entries):
+        log(f"only {answered} of {len(entries)} sources answered: {out_path} was not replaced")
+        return 1
+    items.sort(key=lambda i: i.get("updated_at") or "", reverse=True)
+    write_atomic(out_path, {"generated_at": stamp, "owner": config["owner"],
+                            "sources": entries, "items": items})
+    log(f"wrote {out_path}: {len(items)} items from {answered} of {len(entries)} sources")
+    written = write_history(data_dir, items, stamp[:10])
+    if written:
+        log(f"history: wrote {written}")
+    return 0
+
+
+def main():
+    with open(os.path.join(ROOT, "collector", "config.json"), encoding="utf-8") as f:
+        config = json.load(f)
+    return run(config)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

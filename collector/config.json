@@ -1,0 +1,10 @@
+{
+  "owner": {"github": "abdelhaleemahmed", "name": "Ahmed Abdelhaleem Ahmed"},
+  "redmine": [
+    {"name": "Foreman", "base": "https://projects.theforeman.org", "user_id": 89649}
+  ],
+  "bugzilla": [
+    {"name": "kernel", "base": "https://bugzilla.kernel.org", "ids": []}
+  ],
+  "manual": "data/manual.json"
+}

@@ -4,3 +4,5 @@ __pycache__/
 .cache/
 tmp/
 data/state.json
+data/contributions.json
+data/*.tmp
