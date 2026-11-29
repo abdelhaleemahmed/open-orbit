@@ -20,7 +20,7 @@ export function makeZoom(svg, enabled = () => true, onChange = () => {}) {
     v.cy = Math.min(Math.max(v.cy, h / 2), H - h / 2);
     svg.setAttribute('viewBox', `${(v.cx - w / 2).toFixed(1)} ${(v.cy - h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
     svg.classList.toggle('zoomed', v.k > 1);
-    onChange(v.k);
+    onChange(v.k, { x: v.cx - w / 2, y: v.cy - h / 2, w, h });
   }
 
   // Map units per screen pixel right now (the stage itself is scaled to the window, too).

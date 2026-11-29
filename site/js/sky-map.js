@@ -5,13 +5,10 @@
 // not an app; an arc is one contribution from the day it was sent to the day it was merged or closed
 // (an open one runs on to "now"); time is a log scale of age, because contributions span years, not 30 days.
 import { svgEl as el } from './dom.js';
-import { projectHref } from './items.js';
 import { dayScale, END_X, timeScale, X0 } from './time-scales.js';
 
-const MONO = 'JetBrains Mono, ui-monospace, monospace';
 export { END_X, X0 };
 export const CORE = { x: 230, y: 540 };
-const NAME_X = END_X + 18;
 const DAY = 24 * 3600e3;
 const SAMPLES = 400;
 const MAIN_LANES = 8;            // like craft-watch's 8 main apps; the rest behind "+N more"
@@ -62,7 +59,7 @@ function sampleLane(path) {
   return Array.from({ length: SAMPLES + 1 }, (_, k) => path.getPointAtLength((total * k) / SAMPLES));
 }
 
-function yOnLane(samples, x) {
+export function yOnLane(samples, x) {
   if (x <= samples[0].x) return samples[0].y;
   if (x >= samples[samples.length - 1].x) return samples[samples.length - 1].y;
   let lo = 0;
@@ -103,6 +100,8 @@ function createLane(project, index, count, defs, group) {
     d, class: 'lane-wave', stroke: colour, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none',
     pathLength: 1000, 'stroke-dasharray': '70 930', style: `animation-delay: ${(-(index / count) * 6).toFixed(2)}s`,
   }));
+  lane.append(el('circle', { cx: END_X, cy: y, r: 5, fill: colour, filter: 'url(#bloom)' }),
+    el('circle', { cx: END_X, cy: y, r: 2.6, fill: '#FFFFFF' }));
   group.append(lane);
   return { project, index, y, colour, compact: count > MAIN_LANES, samples: sampleLane(line), lane, defs };
 }
@@ -160,30 +159,6 @@ function drawItem(l, item, k, scale, add) {
   }
 }
 
-function drawNameLabel(l) {
-  const { project, y, colour, compact } = l;
-  const items = project.items;
-  const open = items.filter((i) => i.state === 'open').length;
-  const merged = items.filter((i) => i.state === 'merged').length;
-  const closed = items.length - open - merged;
-  const done = [merged && `${merged} merged`, closed && `${closed} closed`].filter(Boolean).join(' · ');
-  const textX = NAME_X + 20;
-  const href = projectHref(project.name);
-  const name = el('text', { x: textX, y: y + (compact ? 5 : 6), fill: colour, 'font-size': compact ? 16 : 18, 'font-weight': 800, class: 'lane-name' });
-  name.append(document.createTextNode(shortName(project.name)),
-    el('tspan', { dx: 8, fill: '#9AA4B2', 'font-size': 12, 'font-weight': 500, 'font-family': MONO }, String(items.length)));
-  name.append(el('title', {}, project.name));
-  const counts = el('text', { x: textX, y: y + (compact ? 19 : 26), fill: '#FACC15', 'font-size': compact ? 11 : 13, 'font-weight': 700 },
-    open ? `${open} open${done ? ` · ${done}` : ''}` : `${done} · nothing open`);
-  const state = light(items);
-  const dot = el('circle', { cx: NAME_X + 7, cy: y + (compact ? -4 : -5), r: 5, fill: LIGHT[state], stroke: '#0B0D12', 'stroke-width': 1.5 });
-  dot.append(el('title', {}, { red: 'Something here waits on me', yellow: 'Open, waiting on the project', green: 'Nothing open' }[state]));
-  const link = el('a', { href });
-  link.append(dot, name, counts);
-  l.lane.append(el('circle', { cx: END_X, cy: y, r: 5, fill: colour, filter: 'url(#bloom)' }),
-    el('circle', { cx: END_X, cy: y, r: 2.6, fill: '#FFFFFF' }), link);
-}
-
 function drawCore(label) {
   const g = el('g', {});
   g.append(
@@ -197,47 +172,35 @@ function drawCore(label) {
 }
 
 const TICKS = [[1, '1 d'], [7, '7 d'], [30, '1 mo'], [182, '6 mo'], [365, '1 y'], [730, '2 y'], [1825, '5 y']];
+const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' });
 
-// Faint date ticks so the uneven time scale stays honest.
+// Faint date lines on the map, so the uneven time scale stays honest. Their labels (and, with days
+// collapsed, the count of days skipped at each jump) are returned for pinned.js, which keeps them on screen.
 function drawTicks(scale) {
-  return scale.days ? drawDayTicks(scale) : drawAgeTicks(scale);
-}
-
-// Active days: a date at the start of each slot where there is room, and the skipped days marked.
-function drawDayTicks(scale) {
   const g = el('g', {});
-  const fmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-  let last = -Infinity;
-  scale.days.forEach((d, k) => {
-    const x = X0 + k * scale.w;
-    const gap = k ? Math.round((d - scale.days[k - 1]) / DAY) - 1 : 0;
-    g.append(el('line', { x1: x, y1: 160, x2: x, y2: 790, stroke: '#FFFFFF', 'stroke-opacity': gap ? 0.16 : 0.06, 'stroke-dasharray': gap ? '6 4' : '2 6' }));
-    if (x - last >= 70) {
-      g.append(el('text', { x, y: 148, 'text-anchor': 'start', fill: '#9AA4B2', 'font-size': 13, 'font-family': MONO }, fmt.format(d)));
-      last = x;
+  const ticks = [];
+  const skips = [];
+  if (scale.days) {
+    scale.days.forEach((d, k) => {
+      const x = X0 + k * scale.w;
+      const gap = k ? Math.round((d - scale.days[k - 1]) / DAY) - 1 : 0;
+      ticks.push({ x, label: dayFmt.format(d), anchor: 'start' });
+      if (gap > 0) skips.push({ x, label: `${gap} d skipped` });
+      g.append(el('line', { x1: x, y1: 160, x2: x, y2: 790, stroke: '#FFFFFF', 'stroke-opacity': gap ? 0.16 : 0.06, 'stroke-dasharray': gap ? '6 4' : '2 6' }));
+    });
+  } else {
+    ticks.push({ x: X0, label: monthFmt.format(scale.start), anchor: 'start' });
+    let last = END_X;
+    for (const [days, label] of TICKS) {
+      const x = scale.x(scale.end - days * DAY);
+      if (days < scale.maxAge && last - x >= 90 && x - X0 >= 120) { ticks.push({ x, label, anchor: 'middle' }); last = x; }
     }
-    if (gap > 0 && scale.w >= 40) {
-      g.append(el('text', { x, y: 808, 'text-anchor': 'middle', fill: '#6B7585', 'font-size': 11, 'font-family': MONO }, `${gap} d skipped`));
-    }
-  });
-  g.append(el('text', { x: END_X, y: 148, 'text-anchor': 'end', fill: '#9AA4B2', 'font-size': 13, 'font-family': MONO }, 'now'));
-  return g;
-}
-
-function drawAgeTicks(scale) {
-  const g = el('g', {});
-  const fmt = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' });
-  const ticks = [[X0, `${fmt.format(scale.start)}`, 'start'], [END_X, 'now', 'end']];
-  let last = END_X;
-  for (const [days, label] of TICKS) {
-    const x = scale.x(scale.end - days * DAY);
-    if (days < scale.maxAge && last - x >= 90 && x - X0 >= 120) { ticks.push([x, label, 'middle']); last = x; }
+    for (const t of ticks) g.append(el('line', { x1: t.x, y1: 160, x2: t.x, y2: 790, stroke: '#FFFFFF', 'stroke-opacity': 0.08, 'stroke-dasharray': '2 6' }));
+    ticks.sort((a, b) => a.x - b.x);
   }
-  for (const [x, label, anchor] of ticks) {
-    g.append(el('line', { x1: x, y1: 160, x2: x, y2: 790, stroke: '#FFFFFF', 'stroke-opacity': 0.08, 'stroke-dasharray': '2 6' }),
-      el('text', { x, y: 148, 'text-anchor': anchor, fill: '#9AA4B2', 'font-size': 13, 'font-family': MONO }, label));
-  }
-  return g;
+  ticks.push({ x: END_X, label: 'now', anchor: 'end' });
+  return { g, ticks, skips };
 }
 
 function drawHeadline(count) {
@@ -270,13 +233,14 @@ export function drawMap(svg, data, groups, { showAll = false, days = false, end 
   for (const l of lanes) {
     [...l.project.items].sort((a, b) => a.created_at.localeCompare(b.created_at))
       .forEach((item, k) => drawItem(l, item, k, scale, add));
-    drawNameLabel(l);
   }
   events.sort((a, b) => a.x - b.x);
   const head = el('line', { y1: 150, y2: 800, stroke: '#FFFFFF', 'stroke-opacity': 0.3, 'stroke-dasharray': '4 8', class: 'head' });
   svg.setAttribute('viewBox', '0 0 1920 1080');
-  svg.replaceChildren(defs, drawTicks(scale), group, drawCore(data.owner.name ?? data.owner.github), head, drawHeadline(groups.length));
-  return { events, scale, head, lanes: shown.length, hidden: groups.length - shown.length };
+  const { g: tickLines, ticks, skips } = drawTicks(scale);
+  const pinned = el('g', { id: 'pinned' });  // dates and names, drawn in screen space by pinned.js
+  svg.replaceChildren(defs, tickLines, group, drawCore(data.owner.name ?? data.owner.github), head, drawHeadline(groups.length), pinned);
+  return { events, scale, head, lanes, ticks, skips, pinned };
 }
 
 // Shows the parts left of x and hides the rest; moves the play-head. Works forwards and backwards.

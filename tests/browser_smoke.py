@@ -82,6 +82,20 @@ def main():
             check("landing: zoom in, drag to move, reset",
                   zoomed[2] == 1280 and dragged[0] < zoomed[0] and dragged[1] < zoomed[1]
                   and view_box() == [0, 0, 1920, 1080])
+            page.goto(base + "?projects=all&active=1&collapse=1", wait_until="networkidle")
+            local = lambda iso: dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone()
+            days = {local(i[k]).date() for i in active for k in ("created_at", "merged_at", "closed_at") if i[k]}
+            real = {f"{d:%b} {d.day}" for d in days} | {"now"}
+            for _ in range(4):
+                page.click("#zoom-in")
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] / 2 + 300, box["y"] + box["height"] / 2, steps=8)
+            page.mouse.up()
+            dates = page.eval_on_selector_all("#pinned text.tick", "ts => ts.map(t => t.textContent)")
+            names = page.locator("#pinned a[data-project]").count()
+            check(f"landing: collapsed days ({len(days)}), zoomed and dragged: real dates and names stay pinned",
+                  len(dates) >= 2 and set(dates) <= real and names >= 1)
             page.goto(base + "journey.html?state=merged", wait_until="networkidle")
             merged = sum(1 for i in data["items"] if i["state"] == "merged")
             check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))

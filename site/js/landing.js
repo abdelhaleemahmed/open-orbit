@@ -8,6 +8,7 @@ import { loadData } from './data.js';
 import { $, agoText, dayText, el, link } from './dom.js';
 import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
 import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
+import { drawPinned } from './pinned.js';
 import { makeZoom } from './zoom.js';
 import { KINDS, plural, WAITING } from './wording.js';
 
@@ -16,10 +17,14 @@ const SHOWN = 6;          // per group; the rest are one click away in the filte
 const REPLAY_MS = 30e3;   // the whole history, swept left to right at an even pace
 const params = new URLSearchParams(location.search);
 const view = { data: null, groups: [], map: null, mode: params.get('mode') === 'replay' ? 'replay' : 'live',
-  showAll: params.get('projects') === 'all', active: params.get('active') === '1', x: END_X, last: 0, looping: false };
+  showAll: params.get('projects') === 'all', active: params.get('active') === '1', collapse: params.get('collapse') === '1', x: END_X, last: 0, looping: false };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const zoom = makeZoom($('#space'), () => $('#hero').classList.contains('watching'),
-  (k) => { $('#zoom-level').textContent = `${k.toFixed(1)}×`; $('#zoom-reset').disabled = k === 1; });
+  (k, vb) => {
+    $('#zoom-level').textContent = `${k.toFixed(1)}×`;
+    $('#zoom-reset').disabled = k === 1;
+    if (view.map) drawPinned(view.map, vb);  // dates and names follow every zoom and drag
+  });
 const bigFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
 function facts(data) {
@@ -114,8 +119,9 @@ function shownGroups() {
 
 function draw() {
   const groups = shownGroups();
-  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.active });
+  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.collapse });
   $('#active').setAttribute('aria-pressed', String(view.active));
+  $('#collapse').setAttribute('aria-pressed', String(view.collapse));
   $('#space').classList.toggle('replay', view.mode === 'replay');
   const more = $('#more');
   const others = groups.length - 8;
@@ -133,10 +139,14 @@ function show() {
   big.hidden = view.mode !== 'replay';
   if (view.mode === 'replay') {
     big.textContent = bigFmt.format(view.map.scale.t(view.x));
-    $('#clock').textContent = view.active ? 'Replay · active days only, each day at the same pace' : 'Replay · all of it in 30 s, each stretch of the time scale at the same pace';
+    $('#clock').textContent = `Replay · ${describe()} · ${view.collapse ? 'each day at the same pace' : 'each stretch of the time scale at the same pace'}`;
   } else {
-    $('#clock').textContent = `${view.active ? 'Active only · anything active in the last 30 days, empty days skipped' : 'Now'} · collected ${agoText(view.data.generated_at)}`;
+    $('#clock').textContent = `Now · ${describe()} · collected ${agoText(view.data.generated_at)}`;
   }
+}
+
+function describe() {
+  return [view.active ? 'active in the last 30 days' : 'everything', view.collapse && 'empty days collapsed'].filter(Boolean).join(' · ');
 }
 
 function frame(now) {
@@ -154,6 +164,7 @@ function writeUrl() {
   if (view.mode === 'replay') q.set('mode', 'replay');
   if (view.showAll) q.set('projects', 'all');
   if (view.active) q.set('active', '1');
+  if (view.collapse) q.set('collapse', '1');
   const text = q.toString();
   history.replaceState(null, '', text ? `?${text}` : location.pathname);
 }
@@ -192,16 +203,17 @@ loadData().then((data) => {
   renderChrome(data);
   $('#bar-status').textContent = $('#status').textContent;
   $('#bar-status').className = $('#status').className;
-  if (view.mode === 'replay' || view.showAll || view.active) setWatching(true, view.mode);
+  if (view.mode === 'replay' || view.showAll || view.active || view.collapse) setWatching(true, view.mode);
   else setMode('live');
 }).catch(renderError);
 
 for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
 $('#more').addEventListener('click', () => { view.showAll = !view.showAll; writeUrl(); draw(); });
 $('#active').addEventListener('click', () => { view.active = !view.active; setMode(view.mode); });
+$('#collapse').addEventListener('click', () => { view.collapse = !view.collapse; setMode(view.mode); });
 $('#watch').addEventListener('click', () => setWatching(true, 'live'));
 $('#watch-replay').addEventListener('click', () => setWatching(true, 'replay'));
-$('#unwatch').addEventListener('click', () => { view.showAll = false; view.active = false; zoom.reset(); setWatching(false); });
+$('#unwatch').addEventListener('click', () => { view.showAll = false; view.active = false; view.collapse = false; zoom.reset(); setWatching(false); });
 $('#zoom-in').addEventListener('click', () => zoom.zoomIn());
 $('#zoom-out').addEventListener('click', () => zoom.zoomOut());
 $('#zoom-reset').addEventListener('click', () => zoom.reset());
