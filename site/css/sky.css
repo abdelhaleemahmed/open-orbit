@@ -1,8 +1,18 @@
-/* sky.css -- the landing page's hero: the starry background, the overlay and the map.
+/* sky.css -- the landing page: the fixed 1920x1080 stage with the map, the headline over it, the sections below.
    Its own file because only the landing page has a hero; the other pages never load it.
-   Nebula, stars, overlay and reduced-motion rules copied from craft-watch (site/style.css),
+   Copied from craft-watch (site/style.css: stage, nebula, stars, controls, clock, bar, map animations,
+   hero, overlay, headline, fact, calls to action, sections, pick row, footer), with its colours and sizes,
    Copyright (c) 2026 Overprivileged, MIT License: see LICENSES/craft-watch-MIT.txt. */
-.hero { position: relative; min-height: 640px; height: 92vh; overflow: hidden; background: #05060A; }
+body.landing { background: #05060A; }
+.landing .note { color: var(--muted); font-size: 15px; }
+.landing .status { color: var(--muted); }
+.landing .status.warn { color: var(--warn); font-weight: 600; }
+
+.viewport { position: absolute; inset: 0; overflow: hidden; background: #05060A; }
+.stage {
+  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden;
+  background: #05060A; transform: translate(-50%, -50%) scale(var(--scale, 1)); transform-origin: center;
+}
 .nebula { position: absolute; border-radius: 50%; pointer-events: none; }
 .nebula-purple {
   left: 13.5%; top: 5.6%; width: 57.3%; height: 64.8%;
@@ -32,42 +42,126 @@
   animation: twinkle 3.5s ease-in-out infinite;
 }
 @keyframes twinkle { 50% { opacity: 0.25; } }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; }
-.hero.watching #map { opacity: 1; }
-.hero.watching .overlay { display: none; }
-.hero-brand { position: absolute; left: 40px; top: 32px; z-index: 2; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
-.hero-brand span { color: var(--accent); }
-.controls { position: absolute; right: 40px; top: 28px; z-index: 4; display: flex; gap: 8px; }
-.controls button, .cta {
-  min-height: 36px;
-  padding: 7px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  background: rgba(5, 6, 10, 0.6);
-  color: var(--soft);
-  font: 600 14px Inter, system-ui, sans-serif;
-  cursor: pointer;
+
+.brand, .controls, .clock, .bigclock, .bar { z-index: 2; }
+.brand { position: absolute; left: 56px; top: 44px; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+.brand span { color: var(--accent); }
+.controls { position: absolute; right: 56px; top: 40px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.controls button {
+  min-height: 36px; padding: 7px 13px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
+  background: rgba(5, 6, 10, 0.6); color: var(--soft); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;
 }
 .controls button[aria-pressed="true"] { border-color: var(--accent); background: rgba(167, 139, 250, 0.18); color: var(--text); }
 .controls button:focus-visible, .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cta { font-size: 17px; padding: 12px 22px; border-color: var(--accent); background: rgba(167, 139, 250, 0.18); color: var(--text); }
-.overlay {
-  position: absolute; inset: 0; z-index: 3;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 14px; padding: 24px; text-align: center;
+.clock { position: absolute; left: 56px; top: 92px; margin: 0; color: var(--muted); font: 14px var(--mono); }
+#space { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; font-family: Inter, system-ui, sans-serif; }
+.bigclock {
+  position: absolute; left: 50%; top: 34px; transform: translateX(-50%); margin: 0;
+  font: 800 46px Inter, system-ui, sans-serif; letter-spacing: -0.5px; white-space: nowrap;
+  text-shadow: 0 0 24px rgba(167, 139, 250, 0.45);
 }
-.overlay h1 { font-size: clamp(28px, 4.2vw, 56px); font-weight: 800; letter-spacing: -1px; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.8); }
-.overlay h1 .num { color: var(--accent); font-family: var(--mono); }
-.overlay .head-3 { color: var(--soft); font-size: 18px; margin: 0; }
-.fact { padding: 12px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(11, 13, 18, 0.7); }
-.fact-label { margin: 0; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: 1px; }
-.fact-text { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
-.lane-name { font: 700 22px Inter, system-ui, sans-serif; }
-.map-label { font: 17px var(--mono); fill: var(--muted); }
-.dot-open { animation: pulse 2.4s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.45; } }
-.section { max-width: 1100px; margin: 0 auto; padding: 48px 24px 8px; }
-.section h2 { font-size: 28px; margin-bottom: 10px; }
+.bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center;
+  justify-content: space-between; gap: 24px; padding: 0 56px; box-sizing: border-box;
+  background: rgba(5, 6, 10, 0.85); border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--soft); font-size: 14px; white-space: nowrap; overflow: hidden;
+}
+.bar p { margin: 0; }
+.totals { display: flex; gap: 18px; font: 14px var(--mono); color: var(--soft); }
+.totals strong { color: var(--text); font-weight: 700; }
+
+/* The map's moving parts: only opacity and transform animate, so the browser need not redraw the map. */
+.core { animation: core 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ring { animation: ring 3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes core { 50% { transform: scale(1.25); opacity: 0.55; } }
+@keyframes ring { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
+#space.replay .evt { animation: flash 0.9s ease-out; }
+@keyframes flash { 0% { filter: brightness(2.6) drop-shadow(0 0 6px #FFFFFF); } 100% { filter: none; } }
+.twinkle { animation: point-twinkle var(--tw, 3.6s) ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.still { opacity: 0.7; }
+.twinkle-soft { animation: point-twinkle-soft var(--tw, 3.6s) ease-in-out infinite; }
+@keyframes point-twinkle-soft { 0%, 100% { opacity: 0.5; } 12% { opacity: 1; } }
+@keyframes point-twinkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  12% { opacity: 1; transform: scale(1.45); }
+  30% { opacity: 0.8; transform: scale(1); }
+}
+.arc-wave { animation: edge-wave 4s ease-in-out infinite alternate; }
+@keyframes edge-wave { from { opacity: 0.45; } to { opacity: 1; } }
+.lane-wave { stroke-opacity: 0.9; animation: lane-wave 6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes lane-wave {
+  from { stroke-dashoffset: 70; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { stroke-dashoffset: -1000; opacity: 0; }
+}
+#space a:hover text, #space a:focus-visible text { text-decoration: underline; }
+
+/* The hero: in the calm view the map is at full brightness behind a centred headline; "watching" shows
+   the whole stage, with its brand, controls and bar, fixed over the page. */
+.hero { position: relative; height: 100vh; min-height: 640px; overflow: hidden; }
+.hero:not(.watching) .controls, .hero:not(.watching) .brand, .hero:not(.watching) .clock,
+.hero:not(.watching) .bigclock, .hero:not(.watching) .bar, .hero:not(.watching) .map-headline { display: none; }
+.hero.watching { position: fixed; inset: 0; z-index: 50; min-height: 0; }
+.hero.watching .overlay { display: none; }
+.controls .unwatch { border-color: rgba(196, 181, 253, 0.5); }
+.overlay {
+  position: absolute; top: 0; bottom: 0; left: 50%; z-index: 3; width: min(1100px, 92vw); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px;
+  padding: 16vh 24px 24px; box-sizing: border-box; text-align: center; pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 50% 40%, rgba(5, 6, 10, 0.85) 0%, rgba(5, 6, 10, 0.55) 55%, rgba(5, 6, 10, 0) 100%);
+}
+.overlay p, .overlay .fact { margin: 0; }
+.overlay .cta, .overlay .src-link, .overlay .since { pointer-events: auto; }
+.head-1 { font-size: clamp(34px, 5vw, 64px); font-weight: 800; letter-spacing: -1px; color: #FFFFFF; text-shadow: 0 2px 26px rgba(0, 0, 0, 0.9); }
+.head-2 { font-size: clamp(30px, 4.6vw, 62px); font-weight: 800; letter-spacing: -1px; color: #E8ECF2; text-shadow: 0 2px 26px rgba(0, 0, 0, 0.9); }
+.head-2 .num {
+  display: inline-block; color: #C4B5FD; font-family: var(--mono);
+  text-shadow: 0 0 24px rgba(124, 58, 237, 0.9), 0 2px 26px rgba(0, 0, 0, 0.9);
+}
+.head-3 { font-size: 16px; color: #C9D1DC; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95); }
+.src { font-size: 14px; }
+.src-link, .foot a {
+  color: #C4B5FD; text-decoration: none; border-bottom: 1px solid rgba(196, 181, 253, 0.4);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
+}
+.src-link:hover, .src-link:focus-visible, .foot a:hover, .foot a:focus-visible { color: #FFFFFF; border-bottom-color: #FFFFFF; }
+.fact { margin-top: 18px; padding: 14px 22px; border-radius: 16px; background: rgba(5, 6, 10, 0.72); border: 1px solid #262C38; max-width: 820px; }
+.fact-label { font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #A78BFA; }
+.fact-text { margin-top: 4px; font-size: clamp(18px, 2.2vw, 30px); font-weight: 800; color: #FFFFFF; }
+.cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
+.cta {
+  min-height: 52px; padding: 12px 22px; border-radius: 14px; border: 1px solid #A78BFA;
+  background: rgba(167, 139, 250, 0.18); color: #FFFFFF; font: 800 17px Inter, system-ui, sans-serif; cursor: pointer;
+}
+.since { font-size: 15px; color: #C9D1DC; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95); }
+
+/* Below the hero: one centred column of plain sections, as on craft-watch. */
+.section { max-width: 1100px; margin: 0 auto; padding: 56px 24px; box-sizing: border-box; }
+.section h2 { font-size: 30px; font-weight: 800; margin: 0 0 12px; }
+.section h3.group { margin: 22px 0 4px; font-size: 18px; color: var(--text); }
+.section h3.group::first-letter { text-transform: uppercase; }
+.section h3.author { color: #FCA5A5; }
+.section .list, .section .levels { font-size: 17px; line-height: 1.6; color: var(--soft); padding-left: 22px; }
+.section .list a { color: #C4B5FD; }
+.section .more { margin: 0; font-size: 15px; }
+.section-banner { max-width: 1052px; margin: 24px auto 0; }
+.pick { text-align: center; }
+.pick-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+.pick-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pick-app {
+  padding: 6px 12px; border: 1px solid #3A4252; border-radius: 999px;
+  color: #C9D1DC; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.pick-app:hover { color: #FFFFFF; border-color: #A78BFA; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 14px; border-top: 1px solid #262C38; }
+
+@media (max-width: 640px) {
+  .hero:not(.watching) { height: auto; }
+  .hero:not(.watching) .viewport { opacity: 0.5; }
+  .overlay { position: relative; width: auto; left: auto; transform: none; padding: 56px 18px 24px; min-height: 100vh; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .stars2, .dot-open { animation: none; }
+  .stars2, .core, .ring, .twinkle, .twinkle-soft, .arc-wave, .lane-wave, #space.replay .evt { animation: none; }
+  .lane-wave { display: none; }
 }

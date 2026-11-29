@@ -1,24 +1,31 @@
-// The landing page: the headline, the map, who is waiting on whom, this week's changes, the projects.
+// The landing page: the headline over the map, who is waiting on whom, this week's changes, the projects.
 // Its own file because it is the one page that summarises everything; each number on it is counted
 // from data/contributions.json in the browser, as craft-watch's landing page counts from its data.
+// The calm view / watching view, the modes, the play-head and the fixed 1920x1080 stage scaled to the
+// window follow craft-watch (site/app.js, site/landing.js), MIT License: see LICENSES/craft-watch-MIT.txt.
 import { renderChrome, renderError } from './chrome.js';
 import { loadData } from './data.js';
-import { $, dayText, el } from './dom.js';
-import { countBy, itemList, projectHref, projects } from './items.js';
-import { drawMap, replay } from './sky-map.js';
-import { plural, WAITING } from './wording.js';
+import { $, agoText, dayText, el, link } from './dom.js';
+import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
+import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
+import { KINDS, plural, WAITING } from './wording.js';
 
 const WEEK = 7 * 24 * 3600e3;
-const SHOWN = 6; // per column; the rest are one click away in the filtered list
-let events = null;
+const SHOWN = 6;          // per group; the rest are one click away in the filtered list
+const REPLAY_MS = 30e3;   // the whole history, swept left to right at an even pace
+const params = new URLSearchParams(location.search);
+const view = { data: null, groups: [], map: null, mode: params.get('mode') === 'replay' ? 'replay' : 'live',
+  showAll: params.get('projects') === 'all', x: END_X, last: 0, looping: false };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bigFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
 function facts(data) {
   const open = data.items.filter((i) => i.state === 'open');
   const waiting = countBy(open, 'waiting_on');
   const merged = data.items.filter((i) => i.merged_at).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
   const out = Object.keys(WAITING).filter((k) => k !== 'nobody' && waiting[k])
-    .map((k) => [WAITING[k].toUpperCase(), plural(waiting[k], 'contribution')]);
-  if (merged.length) out.push(['LATEST MERGE', `${merged[0].project} #${merged[0].number}, ${dayText(merged[0].merged_at)}`]);
+    .map((k) => [WAITING[k], plural(waiting[k], 'contribution')]);
+  if (merged.length) out.push(['Latest merge', `${shortName(merged[0].project)} #${merged[0].number}, ${dayText(merged[0].merged_at)}`]);
   return out;
 }
 
@@ -30,8 +37,9 @@ function rotate(list) {
     $('#fact-text').textContent = text;
     index += 1;
   };
+  if (!list.length) return;
   show();
-  if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(show, 4000);
+  if (list.length > 1 && !reduced) setInterval(show, 4000);
 }
 
 function renderHero(data, groups) {
@@ -39,9 +47,23 @@ function renderHero(data, groups) {
   const first = data.items.map((i) => i.created_at).sort()[0];
   $('#total').textContent = data.items.length;
   $('#projects').textContent = groups.length;
-  $('#summary').textContent = `${states.merged ?? 0} merged · ${states.open ?? 0} open · ${states.closed ?? 0} closed · since ${dayText(first)}`;
+  $('#summary').textContent = `${states.merged ?? 0} merged · ${states.open ?? 0} open · ${states.closed ?? 0} closed · since ${dayText(first)} · from public trackers`;
   rotate(facts(data));
-  events = drawMap($('#map'), data, groups);
+  const kinds = countBy(data.items, 'kind');
+  const waiting = countBy(data.items.filter((i) => i.state === 'open'), 'waiting_on');
+  $('#totals').replaceChildren(...[
+    [kinds.pull_request ?? 0, 'pull requests'], [kinds.issue ?? 0, 'issues'], [kinds.bug ?? 0, 'bug reports'],
+    [states.merged ?? 0, 'merged'], [states.open ?? 0, 'open'], [waiting.author ?? 0, 'waiting on me'],
+  ].map(([n, label]) => { const s = el('span'); s.append(el('strong', {}, n), ` ${label}`); return s; }));
+}
+
+// The sentence for one contribution: its title (to its journey), where it went, its number, who acts next.
+function sentence(item, tail) {
+  const li = el('li');
+  li.append(el('a', { href: journeyHref(item) }, item.title), ' — ',
+    el('a', { href: projectHref(item.project) }, shortName(item.project)), ` ${KINDS[item.kind]} `,
+    link(item.url, `#${item.number}`), ` · ${tail}`);
+  return li;
 }
 
 function renderWaiting(data) {
@@ -50,51 +72,112 @@ function renderWaiting(data) {
   box.replaceChildren();
   for (const who of ['author', 'maintainers', 'reviewers']) {
     const list = open.filter((i) => i.waiting_on === who);
-    const card = el('div', { class: 'panel' });
-    card.append(el('h3', {}, `${WAITING[who]} (${list.length})`), itemList(list.slice(0, SHOWN), 'Nothing.'));
+    const ul = el('ul', { class: 'list' });
+    if (!list.length) ul.append(el('li', { class: 'note' }, 'Nothing.'));
+    for (const item of list.slice(0, SHOWN)) ul.append(sentence(item, item.waiting_reason.replace(/^open: /, 'status ')));
+    box.append(el('h3', { class: `group ${who}` }, `${WAITING[who]} (${list.length})`), ul);
     if (list.length > SHOWN) {
-      card.append(el('a', { href: `journey.html?waiting=${who}#all` }, `All ${list.length} →`));
+      const more = el('p', { class: 'more' });
+      more.append(el('a', { href: `journey.html?waiting=${who}#all` }, `All ${list.length} →`));
+      box.append(more);
     }
-    box.append(card);
   }
 }
 
 function renderNews(data) {
-  const recent = data.items.filter((i) => Date.now() - Date.parse(i.updated_at) < WEEK).slice(0, 10);
-  $('#news').replaceChildren(itemList(recent, 'No changes on any tracker in the last 7 days.'));
+  const recent = data.items.filter((i) => Date.parse(data.generated_at) - Date.parse(i.updated_at) < WEEK).slice(0, 10);
+  $('#news').replaceChildren(...(recent.length ? recent.map((i) => sentence(i, `${waitingText(i)} · ${agoText(i.updated_at)}`))
+    : [el('li', { class: 'note' }, 'No changes on any tracker in the last 7 days.')]));
 }
 
-function renderProjects(groups) {
-  $('#project-list').replaceChildren(...groups.map((p) => {
-    const states = countBy(p.items, 'state');
-    const a = el('a', { class: 'counter project', href: projectHref(p.name) });
-    a.append(el('strong', {}, p.items.length), el('span', { class: 'pname' }, p.name));
-    a.append(el('span', { class: 'note' }, `${states.merged ?? 0} merged · ${states.open ?? 0} open · ${states.closed ?? 0} closed`));
-    return a;
-  }));
+function renderPick(groups) {
+  $('#pick-row').replaceChildren(...groups.map((p) => el('a', { class: 'pick-app', href: projectHref(p.name), title: p.name }, `${shortName(p.name)} · ${p.items.length}`)));
 }
 
-function setWatching(on) {
+function draw() {
+  view.map = drawMap($('#space'), view.data, view.groups, { showAll: view.showAll });
+  $('#space').classList.toggle('replay', view.mode === 'replay');
+  const more = $('#more');
+  const others = view.groups.length - 8;
+  more.hidden = others <= 0;
+  more.textContent = view.showAll ? 'Show 8 main projects' : `+${others} more projects`;
+  more.setAttribute('aria-expanded', String(view.showAll));
+  show();
+}
+
+function show() {
+  showUntil(view.map, view.x);
+  view.map.head.style.display = view.mode === 'replay' ? '' : 'none';
+  const big = $('#bigclock');
+  big.hidden = view.mode !== 'replay';
+  if (view.mode === 'replay') {
+    big.textContent = bigFmt.format(view.map.scale.t(view.x));
+    $('#clock').textContent = 'Replay · all of it in 30 s, each stretch of the time scale at the same pace';
+  } else {
+    $('#clock').textContent = `Now · collected ${agoText(view.data.generated_at)}`;
+  }
+}
+
+function frame(now) {
+  const elapsed = now - view.last;
+  view.last = now;
+  if (view.mode !== 'replay') { view.looping = false; return; }
+  view.x += (elapsed / REPLAY_MS) * (END_X - X0);
+  if (view.x > END_X + 40) view.x = X0 - 10;  // a short rest on "now", then loop
+  show();
+  requestAnimationFrame(frame);
+}
+
+function writeUrl() {
+  const q = new URLSearchParams();
+  if (view.mode === 'replay') q.set('mode', 'replay');
+  if (view.showAll) q.set('projects', 'all');
+  const text = q.toString();
+  history.replaceState(null, '', text ? `?${text}` : location.pathname);
+}
+
+function setMode(mode) {
+  view.mode = mode;
+  view.x = mode === 'replay' && !reduced ? X0 - 10 : END_X;
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  writeUrl();
+  if (!view.data) return;
+  draw();
+  if (mode === 'replay' && !reduced && !view.looping) {
+    view.looping = true;
+    view.last = performance.now();
+    requestAnimationFrame(frame);
+  }
+}
+
+function setWatching(on, mode = 'live') {
   $('#hero').classList.toggle('watching', on);
-  $('#calm').setAttribute('aria-pressed', String(on));
+  setMode(on ? mode : 'live');
 }
 
-function startReplay() {
-  setWatching(true);
-  $('#replay').setAttribute('aria-pressed', 'true');
-  const seconds = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.01 : 20;
-  replay(events, seconds, () => $('#replay').setAttribute('aria-pressed', 'false'));
+// The stage is a fixed 1920x1080 canvas; scale it to fit whatever window it is in.
+function fitStage() {
+  document.documentElement.style.setProperty('--scale', String(Math.min(innerWidth / 1920, innerHeight / 1080)));
 }
 
 loadData().then((data) => {
-  const groups = projects(data.items);
-  renderHero(data, groups);
+  view.data = data;
+  view.groups = projects(data.items);
+  renderHero(data, view.groups);
   renderWaiting(data);
   renderNews(data);
-  renderProjects(groups);
+  renderPick(view.groups);
   renderChrome(data);
+  $('#bar-status').textContent = $('#status').textContent;
+  $('#bar-status').className = $('#status').className;
+  if (view.mode === 'replay' || view.showAll) setWatching(true, view.mode);
+  else setMode('live');
 }).catch(renderError);
 
-$('#watch').addEventListener('click', startReplay);
-$('#replay').addEventListener('click', startReplay);
-$('#calm').addEventListener('click', () => setWatching(!$('#hero').classList.contains('watching')));
+for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
+$('#more').addEventListener('click', () => { view.showAll = !view.showAll; writeUrl(); draw(); });
+$('#watch').addEventListener('click', () => setWatching(true, 'live'));
+$('#watch-replay').addEventListener('click', () => setWatching(true, 'replay'));
+$('#unwatch').addEventListener('click', () => { view.showAll = false; setWatching(false); });
+addEventListener('resize', fitStage);
+fitStage();

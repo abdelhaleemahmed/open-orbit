@@ -10,52 +10,82 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/sky.css">
 </head>
-<body>
+<body class="landing">
   <section class="hero" id="hero">
-    <div class="nebula nebula-purple" aria-hidden="true"></div>
-    <div class="nebula nebula-teal" aria-hidden="true"></div>
-    <div class="stars" aria-hidden="true"></div>
-    <div class="stars2" aria-hidden="true"></div>
-    <div class="hero-brand">CONTRIB<span> WATCH</span></div>
-    <div class="controls" role="group" aria-label="Map">
-      <button type="button" id="replay" aria-pressed="false">Replay</button>
-      <button type="button" id="calm" aria-pressed="false">Map only</button>
+    <div class="viewport">
+      <main class="stage">
+        <div class="nebula nebula-purple" aria-hidden="true"></div>
+        <div class="nebula nebula-teal" aria-hidden="true"></div>
+        <div class="stars" aria-hidden="true"></div>
+        <div class="stars2" aria-hidden="true"></div>
+
+        <div class="brand">CONTRIB<span> WATCH</span></div>
+        <div class="controls" role="group" aria-label="Time and projects">
+          <button type="button" id="unwatch" class="unwatch">← Calm view</button>
+          <button type="button" data-mode="live" aria-pressed="true">Now</button>
+          <button type="button" data-mode="replay" aria-pressed="false">All of it in 30 s</button>
+          <button type="button" id="more" aria-expanded="false" hidden></button>
+        </div>
+        <p id="clock" class="clock"></p>
+        <p id="bigclock" class="bigclock" hidden></p>
+
+        <svg id="space" viewBox="0 0 1920 1080" role="img" aria-label="The owner at the core, one lane per project. Each contribution starts as a dot on its lane on the day it was sent. Dotted arcs land on a white dot when it was merged; open ones run on to now; closed ones fade below the lane. A red ring marks one that waits on the owner."></svg>
+
+        <footer class="bar">
+          <p id="totals" class="totals"></p>
+          <p id="bar-status" class="status">Loading data…</p>
+        </footer>
+      </main>
     </div>
-    <svg id="map" role="img" aria-label="The owner at the centre, one lane per project; each dot is a contribution, placed at the time it was sent. Green: merged, with an arc to the merge. Violet, pulsing: open. Grey: closed."></svg>
+
     <div class="overlay">
-      <h1><span id="total" class="num">…</span> contributions to <span id="projects" class="num">…</span> projects</h1>
+      <p class="head-1">Sent upstream, followed to the end.</p>
+      <p class="head-2"><span id="total" class="num">…</span> contributions to <span id="projects" class="num">…</span> projects.</p>
       <p class="head-3" id="summary">Loading…</p>
+      <p class="src"><a class="src-link" href="journey.html#all">Every contribution, with filters →</a></p>
       <div class="fact" aria-live="polite">
         <p id="fact-label" class="fact-label"></p>
         <p id="fact-text" class="fact-text"></p>
       </div>
-      <button type="button" id="watch" class="cta">Watch them arrive</button>
+      <div class="cta-row">
+        <button type="button" id="watch" class="cta">See the map</button>
+        <button type="button" id="watch-replay" class="cta">All of it in 30 s</button>
+      </div>
+      <p class="since" id="status">Loading data…</p>
     </div>
   </section>
-  <main class="page">
-    <div class="head">
-      <div class="navrow">
-        <a href="journey.html#all">All contributions →</a>
-        <span id="status" class="status">Loading data…</span>
-      </div>
-    </div>
-    <p id="banner" class="banner" hidden></p>
-    <section class="panel" aria-labelledby="waiting-title">
-      <h2 id="waiting-title">Waiting now</h2>
-      <p class="note">Open contributions, by who has to act next - worked out only from what each tracker reports.</p>
-      <div id="waiting" class="cards"></div>
-    </section>
-    <section class="panel" aria-labelledby="news-title">
-      <h2 id="news-title">What's new this week</h2>
-      <p class="note">Contributions with any change on their tracker in the last 7 days, newest first.</p>
-      <div id="news"></div>
-    </section>
-    <section class="panel" aria-labelledby="projects-title">
-      <h2 id="projects-title">Projects</h2>
-      <div id="project-list" class="counters"></div>
-    </section>
-    <footer id="foot" class="foot"></footer>
-  </main>
+
+  <p id="banner" class="banner section-banner" hidden></p>
+
+  <section class="section" aria-labelledby="waiting-title">
+    <h2 id="waiting-title">Waiting now</h2>
+    <p class="note">Open contributions, by who has to act next - worked out only from what each tracker reports.</p>
+    <div id="waiting"></div>
+  </section>
+
+  <section class="section" aria-labelledby="news-title">
+    <h2 id="news-title">What’s new this week</h2>
+    <p class="note">Contributions with any change on their tracker in the last 7 days, newest first. Up to 10.</p>
+    <ul id="news" class="list"></ul>
+  </section>
+
+  <section class="section" aria-labelledby="decide-title">
+    <h2 id="decide-title">How we decide who acts next</h2>
+    <ul class="levels">
+      <li><strong>🔴 Waiting on me.</strong> A draft, changes requested, a required check failing, or a conflict with the target branch.</li>
+      <li><strong>🟡 Waiting on the project.</strong> Waiting for a review, or approved and waiting to be merged; a report is open on its tracker.</li>
+      <li><strong>🟢 Nothing open.</strong> Merged, or closed. The light at the end of each lane on the map uses the same rule.</li>
+    </ul>
+    <p class="note">A failing check that the project does not require (a link checker answering 503, say) does not count against the author. Based on public tracker records only.</p>
+  </section>
+
+  <section class="section pick" aria-labelledby="pick-title">
+    <h2 id="pick-title" class="pick-title">Pick a project:</h2>
+    <div id="pick-row" class="pick-row"></div>
+  </section>
+
+  <footer id="foot" class="section foot"></footer>
+
   <script type="module" src="js/landing.js"></script>
 </body>
 </html>

@@ -48,8 +48,17 @@ def main():
 
             page.goto(base, wait_until="networkidle")
             check("landing: headline total equals the data", page.inner_text("#total") == str(len(data["items"])))
-            check("landing: one map dot group per contribution", page.locator("#events > g").count()
-                  == sum(1 for i in data["items"] if i["project"] in [t.text_content() for t in page.locator("#map a text.lane-name").all()]))
+            lanes = page.eval_on_selector_all("#space g.lane", "ls => ls.map(l => l.dataset.project)")
+            drawn = set(page.eval_on_selector_all("#space .evt", "es => es.map(e => e.dataset.id)"))
+            check("landing: every contribution of every shown lane is drawn",
+                  bool(lanes) and drawn == {i["id"] for i in data["items"] if i["project"] in lanes})
+            page.click("#watch-replay")
+            page.wait_for_timeout(1500)
+            check("landing: the replay hides what has not happened yet",
+                  page.locator("#space .evt:visible").count() < len(drawn) and page.is_visible("#bigclock"))
+            page.click("#more")
+            all_lanes = page.locator("#space g.lane").count()
+            check("landing: '+N more' shows a lane for every project", all_lanes == len({i["project"] for i in data["items"]}))
             page.goto(base + "journey.html?state=merged", wait_until="networkidle")
             merged = sum(1 for i in data["items"] if i["state"] == "merged")
             check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))
