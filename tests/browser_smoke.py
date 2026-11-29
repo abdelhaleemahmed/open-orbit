@@ -99,6 +99,13 @@ def main():
             page.goto(base + "journey.html?state=merged", wait_until="networkidle")
             merged = sum(1 for i in data["items"] if i["state"] == "merged")
             check("journey: the state filter from the address", page.inner_text("#count").startswith(f"{merged} contribution"))
+            rows = page.locator("#lanes g[role=button]")
+            target = rows.nth(rows.count() - 1).get_attribute("data-id")
+            rows.nth(rows.count() - 1).click()
+            page.wait_for_timeout(300)
+            check("journey: a click on a row moves the hero to it and into the address",
+                  f"id={target.replace(':', '%3A').replace('#', '%23').replace('/', '%2F')}" in page.url
+                  and page.locator(f"#lanes g[data-id='{target}'] rect[fill^='rgba(124']").count() == 1)
             busiest = max({i["project"] for i in data["items"]}, key=lambda p: sum(i["project"] == p for i in data["items"]))
             mine = [i for i in data["items"] if i["project"] == busiest]
             page.goto(base + "project.html?p=" + busiest.replace("/", "%2F"), wait_until="networkidle")
