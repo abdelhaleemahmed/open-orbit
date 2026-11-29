@@ -6,6 +6,7 @@
 // collapsed days - one equal column per day on which something happened, with the real date above it.
 import { svgEl as el } from './dom.js';
 import { LIGHT } from './sky-map.js';
+import { isChange, ref } from './items.js';
 import { dayScale } from './time-scales.js';
 
 const MONO = 'JetBrains Mono, ui-monospace, monospace';
@@ -62,13 +63,13 @@ export function drawProjectMap(svg, items, colour, end) {
     const to = endIso ? Math.max(from, scale.x(Date.parse(endIso))) : X1;
     const lift = (k % 2 ? 46 : 34);
     const g = el('g', { class: 'mark', 'data-id': item.id });
-    g.append(el('title', {}, `${item.title} · #${item.number} · ${item.state}`));
+    g.append(el('title', {}, `${item.title} · ${ref(item)} · ${item.state}`));
     if (to - from >= 8) {
       const closed = item.state === 'closed';
       g.append(el('path', { d: arc(from, to, closed ? -lift : lift), fill: 'none', stroke: colour, 'stroke-width': 1.4,
         'stroke-opacity': item.state === 'open' ? 0.45 : closed ? 0.5 : 0.9, 'stroke-dasharray': '1.5 4', 'stroke-linecap': 'round' }));
     }
-    g.append(el('circle', { cx: from, cy: Y, r: 4.5, fill: item.kind === 'pull_request' ? colour : '#FFFFFF', stroke: colour, 'stroke-width': 1.5 }));
+    g.append(el('circle', { cx: from, cy: Y, r: 4.5, fill: isChange(item) ? colour : '#FFFFFF', stroke: colour, 'stroke-width': 1.5 }));
     if (item.state === 'merged') {
       g.append(el('circle', { cx: to, cy: Y, r: 9, fill: 'none', stroke: '#FFFFFF', 'stroke-opacity': 0.45 }),
         el('circle', { cx: to, cy: Y, r: 4, fill: '#FFFFFF' }));

@@ -3,9 +3,9 @@
 // reports it, the page never guesses, and every summary ends with FOOTER.
 export const FOOTER = 'From public tracker records only. States are shown as each tracker reports them.';
 
-export const TRACKERS = { github: 'GitHub', redmine: 'Redmine', bugzilla: 'Bugzilla', manual: 'listed by hand' };
+export const TRACKERS = { github: 'GitHub', redmine: 'Redmine', bugzilla: 'Bugzilla', mail: 'mailing list', manual: 'listed by hand' };
 
-export const KINDS = { pull_request: 'pull request', issue: 'issue', bug: 'bug report' };
+export const KINDS = { pull_request: 'pull request', issue: 'issue', bug: 'bug report', patch: 'patch' };
 
 export const STATES = { open: 'open', merged: 'merged', closed: 'closed' };
 

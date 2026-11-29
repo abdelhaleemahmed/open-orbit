@@ -17,7 +17,7 @@ const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'nume
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 const dayFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const t = (iso) => (iso ? Date.parse(iso) : null);
-const ref = (i) => (i.kind === 'commit' ? i.number : `#${i.number}`);  // a commit's short hash has no '#'
+import { isChange, ref } from './items.js';  // a commit's or a patch's short hash has no '#'
 
 // What a contribution was at time `at`: not sent yet (null), open, merged or closed.
 export function stateAt(i, at) {
@@ -99,7 +99,7 @@ export function drawLanes(svg, rows, asOf, currentId, onPick, releases = []) {
       el('text', { x: 10, y: y + 4, fill: i.waiting_on === 'author' && state === 'open' ? '#FCA5A5' : '#C9D1DC', 'font-size': 12 }, `${ref(i)} ${i.title}`.slice(0, 54)));
     const bar = el('line', { x1, y1: y, x2: Math.max(x2, x1 + 1), y2: y, stroke: colour, 'stroke-width': 1.6, 'stroke-opacity': 0.8 });
     if (state === 'open') bar.setAttribute('stroke-dasharray', '4 4');
-    g.append(bar, i.kind === 'pull_request' || i.kind === 'commit' ? el('circle', { cx: x1, cy: y, r: 3.5, fill: '#FFFFFF' })
+    g.append(bar, isChange(i) || i.kind === 'commit' ? el('circle', { cx: x1, cy: y, r: 3.5, fill: '#FFFFFF' })
       : el('circle', { cx: x1, cy: y, r: 3.5, fill: 'none', stroke: '#C9D1DC', 'stroke-width': 1.4 }));
     if (state === 'merged') g.append(el('circle', { cx: x2, cy: y, r: 4.5, fill: '#22C55E' }));
     else if (state === 'closed') g.append(el('circle', { cx: x2, cy: y, r: 4, fill: '#94A3B8' }));

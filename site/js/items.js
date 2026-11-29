@@ -3,6 +3,11 @@
 // Its own file because the landing, project and journey pages all say these the same way.
 import { STATES, WAITING } from './wording.js';
 
+// How a contribution is referred to: "#651" on a tracker; a patch sent by e-mail by its commit hash.
+export const ref = (i) => (i.kind === 'patch' || i.kind === 'commit' ? String(i.number) : `#${i.number}`);
+// A change to the code (merged or not), as opposed to a report: a pull request, or a patch sent by e-mail.
+export const isChange = (i) => i.kind === 'pull_request' || i.kind === 'patch';
+
 export function journeyHref(item) {
   return `journey.html?id=${encodeURIComponent(item.id)}`;
 }

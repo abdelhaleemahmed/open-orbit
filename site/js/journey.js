@@ -7,7 +7,7 @@
 import { agoText, dayText } from './dom.js';
 import { drawHero } from './hero.js';
 import { plainTitle } from './plain.js';
-import { journeyHref, waitingText } from './items.js';
+import { isChange, journeyHref, ref, waitingText } from './items.js';
 import { COLOURS, shortName } from './sky-map.js';
 import { KINDS, TRACKERS } from './wording.js';
 import { related } from './links.js';
@@ -23,11 +23,11 @@ function steps(i, items, technical) {
   const fixedBy = fixes.map((r) => r.item).filter(Boolean);
   const reportTo = rel.find((r) => r.role === 'fixes');
   const done = i.state === 'merged' ? `part of ${shortName(i.project)} since ${dayText(i.merged_at)}`
-    : i.state === 'closed' ? `closed ${dayText(i.closed_at)}${i.kind === 'pull_request' ? ', not added' : ''}` : waitingText(i);
-  if (i.kind === 'pull_request') {
+    : i.state === 'closed' ? `closed ${dayText(i.closed_at)}${isChange(i) ? ', not added' : ''}` : waitingText(i);
+  if (isChange(i)) {
     const reviewed = Boolean(i.approvals || i.review);
     return [
-      { title: '1 · I send a change', sub: technical ? `#${i.number} · ${i.created_at}` : `sent ${dayText(i.created_at)}`, lit: true },
+      { title: `1 · I send ${i.kind === 'patch' ? 'a patch' : 'a change'}`, sub: technical ? `${ref(i)} · ${i.created_at}` : `sent ${dayText(i.created_at)}`, lit: true },
       { title: '2 · Checked by people', lit: reviewed && i.review !== 'CHANGES_REQUESTED', red: i.review === 'CHANGES_REQUESTED',
         sub: technical ? `review ${i.review ?? 'not reported'} · ${plural(i.approvals ?? 0, 'approval')}`
           : i.review === 'CHANGES_REQUESTED' ? 'changes asked for' : i.approvals ? `${plural(i.approvals, 'approval')} recorded` : 'no approval recorded' },
@@ -39,7 +39,7 @@ function steps(i, items, technical) {
         sub: i.state === 'merged' ? `added ${dayText(i.merged_at)}${i.merged_by ? ` by ${i.merged_by}` : ''}` : i.state === 'closed' ? 'closed, not added'
           : technical ? `mergeable ${i.mergeable ?? 'not reported'}` : 'not added yet' },
       { title: '5 · Linked to its report', lit: Boolean(reportTo), link: reportTo,
-        sub: reportTo ? `fixes ${reportTo.item ? `${shortName(reportTo.item.project)} #${reportTo.item.number}` : reportTo.id}` : 'no report linked' },
+        sub: reportTo ? `fixes ${reportTo.item ? `${shortName(reportTo.item.project)} ${ref(reportTo.item)}` : reportTo.id}` : 'no report linked' },
       { title: '6 · In the project', lit: i.state === 'merged', sub: done },
     ];
   }
@@ -49,7 +49,7 @@ function steps(i, items, technical) {
     { title: '2 · Read by the team', lit: Boolean(i.comments) || Boolean(i.status_text && i.status_text !== 'New'),
       sub: i.status_text ? `status: ${i.status_text}` : i.comments ? `${plural(i.comments, 'comment')}` : 'no answer recorded' },
     { title: '3 · A fix is sent', lit: fixes.length > 0, link: fixes[0],
-      sub: fixes.length ? `fix: ${fixes[0].item ? `${shortName(fixes[0].item.project)} #${fixes[0].item.number}` : fixes[0].id}` : 'no fix linked' },
+      sub: fixes.length ? `fix: ${fixes[0].item ? `${shortName(fixes[0].item.project)} ${ref(fixes[0].item)}` : fixes[0].id}` : 'no fix linked' },
     { title: '4 · The fix is added', lit: fixAdded.length > 0,
       sub: fixAdded.length ? `merged ${dayText(fixAdded[0].merged_at)}` : fixes.length ? 'not merged yet' : 'no fix linked' },
     { title: '5 · Status now', lit: i.state !== 'open', sub: technical ? `state ${i.state} · ${i.status_text ?? 'no status text'}` : (i.status_text ?? i.state) },
@@ -71,7 +71,7 @@ export function renderHero(svg, data, groups, focus, view) {
   const n = (st) => all.filter((x) => x.state === st).length;
   const rel = related(i, items);
   const yes = (v) => (v ? '✓' : '?');
-  const pr = i.kind === 'pull_request';  // review, checks and merge fields exist only for pull requests
+  const pr = isChange(i);  // review, checks and merge fields exist only for changes
   drawHero(svg, {
     brand: `${shortName(i.project)} · collected ${agoText(data.generated_at)}`,
     chips: [['changes this week', String(items.filter((x) => inWeek(x.updated_at)).length), '#FFFFFF'],
@@ -85,12 +85,12 @@ export function renderHero(svg, data, groups, focus, view) {
         ['closed / week', items.filter((x) => x.state === 'closed' && inWeek(x.closed_at)).length], ['open now', items.filter((x) => x.state === 'open').length],
         ['projects', new Set(items.map((x) => x.project)).size], ['trackers', new Set(items.map((x) => x.tracker)).size]],
     } : null,
-    title: technical ? `#${i.number} ${i.title}` : plainTitle(i.title), reason: focus.reason, steps: list,
+    title: technical ? `${ref(i)} ${i.title}` : plainTitle(i.title), reason: focus.reason, steps: list,
     mates: all.filter((x) => x.id !== i.id).slice(0, 7).map((x) => x.kind !== 'pull_request'),
     hollow: !pr, ring: i.state === 'open' && i.waiting_on === 'author', retried: Boolean(i.checks_retried), closed: i.state === 'closed', badge: 'check',
     strip: { title: `${shortName(i.project).toUpperCase()} · LATEST CONTRIBUTIONS`, empty: '',
       points: [...all].sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-6)
-        .map((x) => ({ label: `#${x.number}`, title: x.title, href: journeyHref(x), me: x.id === i.id })) },
+        .map((x) => ({ label: ref(x), title: x.title, href: journeyHref(x), me: x.id === i.id })) },
     counts: [`In ${shortName(i.project)}: ${all.length} sent · ${n('merged')} merged · ${n('closed')} closed · ${n('open')} waiting`,
       'lines: one per other contribution to this project · white = a pull request, grey = an issue or report'],
     xray: view.xray ? { caption: 'what the tracker says', lines: [['head', 'THE CONTRIBUTION'],
@@ -105,7 +105,7 @@ export function renderHero(svg, data, groups, focus, view) {
       ['·', `${plural(i.comments ?? 0, 'comment')} · labels: ${i.labels.length ? i.labels.join(', ') : 'none'}`],
       ['head', 'THE RECORD'], ['·', `${TRACKERS[i.tracker]} ${KINDS[i.kind]} · ${i.id}`],
       ['·', `status as reported: ${i.status_text ?? 'none'}`], ['·', `last change ${agoText(i.updated_at)}`],
-      ['head', 'LINKS'], ...(rel.length ? rel.map((r) => ['✓', `${r.role} ${r.item ? `${r.item.project} #${r.item.number}` : r.id}`]) : [['?', 'no links recorded']])] } : null,
+      ['head', 'LINKS'], ...(rel.length ? rel.map((r) => ['✓', `${r.role} ${r.item ? `${r.item.project} ${ref(r.item)}` : r.id}`]) : [['?', 'no links recorded']])] } : null,
     headline: 'One contribution, from idea to the project.',
     legend: [['#FFFFFF', 'pull request'], ['#C9D1DC', 'issue or report (ring)', true], ['#22C55E', 'passed, added'],
       ['#EF4444', 'changes asked or checks failing'], ['#60A5FA', 'linked, in the project'], ['#6B7585', 'closed without merging']],

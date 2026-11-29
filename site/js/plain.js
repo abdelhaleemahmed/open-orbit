@@ -9,7 +9,8 @@ export const GROUPS = ['New', 'Fixed', 'Faster', 'Languages', 'Other changes'];
 export function plainTitle(title) {
   let t = (title ?? '').trim();
   t = t.replace(/^\[[^\]]+\]\s*/, '');
-  t = t.replace(/^[a-z][a-z0-9]*(\([^)]*\))?!?:\s*/i, '');
+  // Linux subjects stack subsystem prefixes ("scsi: ch: ..."); up to three are removed, where craft-watch removes one.
+  for (let k = 0; k < 3; k++) t = t.replace(/^[a-z][a-z0-9_-]*(\([^)]*\))?!?:\s*/i, '');
   t = t.replace(/^M\d+[:\s-]+/i, '');
   t = t.replace(/\s*\(#\d+(?:,\s*#\d+)*\)/g, '');
   t = t.replace(/\s*#\d+\b/g, '');

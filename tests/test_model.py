@@ -57,3 +57,19 @@ class Record(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Patches(unittest.TestCase):
+    """A patch sent by e-mail (a hand-listed entry): its own kind, read like a merged change."""
+
+    def test_a_merged_patch_waits_on_nobody(self):
+        r = record(id="mail:linux/scsi#27c0f718d3b3", tracker="mail", kind="patch", project="Linux kernel / SCSI",
+                   number="27c0f718d3b3", title="scsi: ch: ...", url="https://git.kernel.org/x", state="merged",
+                   merged_at="2026-10-11T16:23:19Z")
+        self.assertEqual((r["waiting_on"], r["waiting_reason"]), ("nobody", "merged"))
+
+    def test_the_manual_file_is_valid(self):
+        from collector import manual
+        import os
+        records, note = manual.collect(os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "manual.json"))
+        self.assertTrue(all(r["kind"] in ("pull_request", "issue", "bug", "patch") for r in records), note)

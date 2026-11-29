@@ -5,6 +5,7 @@
 // not an app; an arc is one contribution from the day it was sent to the day it was merged or closed
 // (an open one runs on to "now"); time is a log scale of age, because contributions span years, not 30 days.
 import { svgEl as el } from './dom.js';
+import { isChange, ref } from './items.js';
 import { dayScale, END_X, linearScale, timeScale, X0 } from './time-scales.js';
 
 export { END_X, X0 };
@@ -136,12 +137,12 @@ function drawItem(l, item, k, scale, add) {
   const endIso = item.merged_at ?? item.closed_at;
   const to = endIso ? at(endIso) : { x: END_X, y: yOnLane(l.samples, END_X) };
   const lift = arcLift((endIso ? Date.parse(endIso) : scale.end) - Date.parse(item.created_at)) * (k % 2 ? 1 : 0.8);
-  const title = `${item.title} · ${item.project} #${item.number}`;
+  const title = `${item.title} · ${item.project} ${ref(item)}`;
   const key = item.id;
   const wide = to.x - from.x >= ARC_MIN_WIDTH;
 
   const start = translate(from);
-  start.append(item.kind === 'pull_request'
+  start.append(isChange(item)
     ? el('circle', { r: 2.6, fill: l.colour, ...twinkle(key) })
     : el('circle', { r: 3.6, fill: '#FFFFFF', stroke: l.colour, 'stroke-width': 1.2, ...twinkle(key) }));
   start.firstChild.append(el('title', {}, `Sent · ${title}`));

@@ -1,4 +1,29 @@
 {
-  "_note": "Contributions no tracker can be asked about. Each item uses the record fields of collector/model.py: kind, project, number, title, url, state, status_text, created_at, updated_at.",
-  "items": []
+  "_note": "Contributions no tracker can be asked about. Each item uses the record fields of collector/model.py (kind, project, number, title, url, state, status_text, dates, review, approvals, merged_by, labels); a patch sent by e-mail is kind \"patch\" on tracker \"mail\", numbered by its commit hash.",
+  "items": [
+    {
+      "id": "mail:linux/scsi#27c0f718d3b3",
+      "tracker": "mail",
+      "kind": "patch",
+      "project": "Linux kernel / SCSI",
+      "project_url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/",
+      "number": "27c0f718d3b3",
+      "title": "scsi: ch: Do not keep references to data transfer element devices",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=27c0f718d3b3c99e6d315308e95d987d0382a8a8",
+      "state": "merged",
+      "status_text": "in Linux 7.3 (first in 7.3-rc7): pulled with the SCSI fixes on 11 Oct 2026; Cc: stable",
+      "created_at": "2026-09-22T15:46:46Z",
+      "updated_at": "2026-10-11T16:23:19Z",
+      "merged_at": "2026-10-11T16:23:19Z",
+      "closed_at": "2026-10-11T16:23:19Z",
+      "review": "APPROVED",
+      "approvals": 1,
+      "merged_by": "Martin K. Petersen",
+      "labels": [
+        "scsi",
+        "ch",
+        "stable"
+      ]
+    }
+  ]
 }

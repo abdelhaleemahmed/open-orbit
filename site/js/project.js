@@ -6,7 +6,7 @@
 import { renderChrome, renderError } from './chrome.js';
 import { loadData } from './data.js';
 import { $, agoText, dayText, el, link, param } from './dom.js';
-import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
+import { countBy, journeyHref, projectHref, projects, ref, waitingText } from './items.js';
 import { drawProjectMap } from './project-map.js';
 import { grouped, plainTitle } from './plain.js';
 import { renderMine } from './project-mine.js';
@@ -19,7 +19,7 @@ const ended = (i) => i.merged_at ?? i.closed_at;
 
 function titleLink(item) {
   const li = el('li');
-  li.append(link(item.url, `#${item.number}`), ' ', el('a', { href: journeyHref(item) }, item.title));
+  li.append(link(item.url, ref(item)), ' ', el('a', { href: journeyHref(item) }, item.title));
   return li;
 }
 
@@ -39,7 +39,7 @@ function renderNews(items, end) {
     ul.append(...list.slice(0, 8).map((i) => {
       const what = inWeek(i.merged_at) ? 'merged' : i.state === 'closed' && inWeek(i.closed_at) ? 'closed' : inWeek(i.created_at) ? 'sent' : 'updated';
       const row = el('li');
-      row.append(el('a', { href: journeyHref(i), title: i.title }, plainTitle(i.title)), ` · ${what} · `, link(i.url, `#${i.number}`));
+      row.append(el('a', { href: journeyHref(i), title: i.title }, plainTitle(i.title)), ` · ${what} · `, link(i.url, ref(i)));
       return row;
     }));
     div.append(el('h3', {}, name), ul);
@@ -64,6 +64,8 @@ const STEPS = {
     "A fix is linked in the issue's Pull request field.", 'The team closes it, with a closing status.'],
   bugzilla: ["Filed on the project's Bugzilla.", 'Triaged: it gets a status and an assignee.',
     'A patch is posted for it.', 'Resolved, with a resolution such as FIXED.'],
+  mail: ["Sent as a patch to the subsystem's mailing list.", 'Reviewed on the list: a Reviewed-by from someone who knows the code.',
+    "Applied by the subsystem maintainer to the subsystem's tree.", "Pulled into Linus Torvalds' mainline with the subsystem's batch of fixes."],
   manual: ['Listed by hand in data/manual.json, with a link to where it lives.'],
 };
 
@@ -72,6 +74,7 @@ const ALERTS = {
     'On one contribution, choose Subscribe to follow only that one.'],
   redmine: ['On each issue, choose Watch (it needs a Redmine account) to get its updates by e-mail.'],
   bugzilla: ["Add yourself to the bug's CC list to get its changes by e-mail."],
+  mail: ['Follow the thread on lore.kernel.org (its Atom feed works in any feed reader); replies to a patch come by e-mail.'],
   manual: ['Follow it where it lives: the link on each contribution.'],
 };
 
@@ -105,9 +108,9 @@ function renderNext(items) {
   const state = light(items);
   if (state === 'red') result($('#next-box'), 'red', 'Waiting on me', `${plural(mine.length, 'contribution')} here waits on me; ${open.length - mine.length} more open wait on the project.`);
   else if (state === 'yellow') result($('#next-box'), 'yellow', 'Waiting on the project', `${plural(open.length, 'contribution')} open, waiting on reviewers or maintainers. Nothing here waits on me.`);
-  else result($('#next-box'), 'green', 'Nothing open', `All ${plural(items.length, 'contribution')} sent here were merged or closed.`);
+  else result($('#next-box'), 'green', 'Nothing open', items.length === 1 ? 'The one contribution sent here was merged or closed.' : `All ${plural(items.length, 'contribution')} sent here were merged or closed.`);
   const first = [...mine, ...open.filter((i) => i.waiting_on !== 'author')].slice(0, 5);
-  $('#next-evidence').replaceChildren(...first.map((i) => el('li', {}, `#${i.number}: ${waitingText(i)}`)));
+  $('#next-evidence').replaceChildren(...first.map((i) => el('li', {}, `${ref(i)}: ${waitingText(i)}`)));
   if (open.length > first.length) $('#next-evidence').append(el('li', { class: 'note' }, `and ${open.length - first.length} more under What changed, below`));
 }
 
@@ -132,7 +135,7 @@ function renderPickers(groups, group) {
   const items = [...group.items].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const ip = $('#item-pick');
   const wanted = param('item');
-  ip.replaceChildren(...items.map((i) => el('option', { value: i.id, selected: i.id === wanted || null }, `#${i.number} · ${i.title}`)));
+  ip.replaceChildren(...items.map((i) => el('option', { value: i.id, selected: i.id === wanted || null }, `${ref(i)} · ${i.title}`)));
   const show = () => itemVerdict(items.find((i) => i.id === ip.value) ?? items[0]);
   ip.onchange = () => {
     const q = new URLSearchParams(location.search);

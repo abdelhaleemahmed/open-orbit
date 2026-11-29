@@ -7,7 +7,7 @@
 import { renderChrome, renderError } from './chrome.js';
 import { loadData } from './data.js';
 import { $, el } from './dom.js';
-import { projects } from './items.js';
+import { projects, ref } from './items.js';
 import { renderHero } from './journey.js';
 import { dayView, drawLanes, drawSpeed, eventsOf, ROWS_MAX, stateAt } from './lanes.js';
 import { shortName } from './sky-map.js';
@@ -138,7 +138,7 @@ function hero() {
   if (view.mine) renderMineHero($('#hero'), view.data, view.items, fo, view);
   else renderHero($('#hero'), view.data, view.groups, fo, view);
   $('#project-page-link').setAttribute('href', view.mine ? `project.html?mine=${encodeURIComponent(fo.item.p.name)}` : `project.html?p=${encodeURIComponent(fo.item.project)}`);
-  document.title = `Open Orbit · ${fo.item.project} #${fo.item.number}`;
+  document.title = `Open Orbit · ${fo.item.project} ${fo.item.kind === 'commit' ? fo.item.number : ref(fo.item)}`;
   return fo.item;
 }
 

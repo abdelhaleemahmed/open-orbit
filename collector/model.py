@@ -8,7 +8,7 @@ count against the author only when GitHub says they block the merge: a merge sta
 UNSTABLE means the failing checks are not required (a link checker answering 503, say).
 """
 
-KINDS = ("pull_request", "issue", "bug")
+KINDS = ("pull_request", "issue", "bug", "patch")  # patch: sent by e-mail to a mailing list
 STATES = ("open", "merged", "closed")
 
 # Every field a record has; adapters set what their tracker reports and leave the rest None.

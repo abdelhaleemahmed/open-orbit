@@ -6,7 +6,7 @@
 import { renderChrome, renderError } from './chrome.js';
 import { loadData } from './data.js';
 import { $, agoText, dayText, el, link, svgEl } from './dom.js';
-import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
+import { countBy, journeyHref, projectHref, projects, ref, waitingText } from './items.js';
 import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
 import { drawPinned } from './pinned.js';
 import { makeZoom } from './zoom.js';
@@ -40,7 +40,7 @@ function facts(data) {
   const merged = data.items.filter((i) => i.merged_at).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
   const out = Object.keys(WAITING).filter((k) => k !== 'nobody' && waiting[k])
     .map((k) => [WAITING[k], plural(waiting[k], 'contribution')]);
-  if (merged.length) out.push(['Latest merge', `${shortName(merged[0].project)} #${merged[0].number}, ${dayText(merged[0].merged_at)}`]);
+  if (merged.length) out.push(['Latest merge', `${shortName(merged[0].project)} ${ref(merged[0])}, ${dayText(merged[0].merged_at)}`]);
   // craft-watch's facts: the busiest day, and a merge burst when there is one.
   const events = data.items.flatMap((i) => [i.created_at, i.merged_at, i.closed_at]).filter(Boolean).map(Date.parse);
   const busy = busiestDay(events);
@@ -83,7 +83,7 @@ function sentence(item, tail) {
   const li = el('li');
   li.append(el('a', { href: journeyHref(item), title: item.title }, plainTitle(item.title)), ' — ',
     el('a', { href: projectHref(item.project) }, shortName(item.project)), ` ${KINDS[item.kind]} `,
-    link(item.url, `#${item.number}`), ` · ${tail}`);
+    link(item.url, ref(item)), ` · ${tail}`);
   return li;
 }
 
