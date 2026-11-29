@@ -6,6 +6,7 @@
 // steps 5 and 6 are "linked to its report" and "in the project" rather than "in a version" and "installed".
 import { agoText, dayText } from './dom.js';
 import { drawHero } from './hero.js';
+import { plainTitle } from './plain.js';
 import { journeyHref, waitingText } from './items.js';
 import { COLOURS, shortName } from './sky-map.js';
 import { KINDS, TRACKERS } from './wording.js';
@@ -35,7 +36,7 @@ function steps(i, items, technical) {
           : i.checks === 'SUCCESS' ? 'all robot checks passed' : failing(i) ? 'robot checks failing'
             : i.checks ? (i.merge_state === 'UNSTABLE' ? 'a check that is not required failed' : 'robot checks running') : 'no robot checks reported' },
       { title: '4 · Added to the project', lit: i.state === 'merged',
-        sub: i.state === 'merged' ? `added ${dayText(i.merged_at)}` : i.state === 'closed' ? 'closed, not added'
+        sub: i.state === 'merged' ? `added ${dayText(i.merged_at)}${i.merged_by ? ` by ${i.merged_by}` : ''}` : i.state === 'closed' ? 'closed, not added'
           : technical ? `mergeable ${i.mergeable ?? 'not reported'}` : 'not added yet' },
       { title: '5 · Linked to its report', lit: Boolean(reportTo), link: reportTo,
         sub: reportTo ? `fixes ${reportTo.item ? `${shortName(reportTo.item.project)} #${reportTo.item.number}` : reportTo.id}` : 'no report linked' },
@@ -84,9 +85,9 @@ export function renderHero(svg, data, groups, focus, view) {
         ['closed / week', items.filter((x) => x.state === 'closed' && inWeek(x.closed_at)).length], ['open now', items.filter((x) => x.state === 'open').length],
         ['projects', new Set(items.map((x) => x.project)).size], ['trackers', new Set(items.map((x) => x.tracker)).size]],
     } : null,
-    title: `${technical ? `#${i.number} ` : ''}${i.title}`, reason: focus.reason, steps: list,
+    title: technical ? `#${i.number} ${i.title}` : plainTitle(i.title), reason: focus.reason, steps: list,
     mates: all.filter((x) => x.id !== i.id).slice(0, 7).map((x) => x.kind !== 'pull_request'),
-    hollow: !pr, ring: i.state === 'open' && i.waiting_on === 'author', closed: i.state === 'closed', badge: 'check',
+    hollow: !pr, ring: i.state === 'open' && i.waiting_on === 'author', retried: Boolean(i.checks_retried), closed: i.state === 'closed', badge: 'check',
     strip: { title: `${shortName(i.project).toUpperCase()} · LATEST CONTRIBUTIONS`, empty: '',
       points: [...all].sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-6)
         .map((x) => ({ label: `#${x.number}`, title: x.title, href: journeyHref(x), me: x.id === i.id })) },
@@ -95,7 +96,10 @@ export function renderHero(svg, data, groups, focus, view) {
     xray: view.xray ? { caption: 'what the tracker says', lines: [['head', 'THE CONTRIBUTION'],
       ...(!pr ? [] : [[yes(i.approvals), i.approvals ? `${plural(i.approvals, 'approval')} recorded` : 'approvals: not reported'],
         [i.review === 'CHANGES_REQUESTED' ? '⚑' : yes(i.review), `review decision: ${i.review ?? 'not reported'}`],
-        [failing(i) ? '⚑' : yes(i.checks), `checks: ${i.checks ?? 'not reported'}`],
+        [failing(i) ? '⚑' : yes(i.checks), `checks: ${i.checks ?? 'not reported'}${i.checks_total ? ` · ${i.checks_passed ?? '?'}/${i.checks_total} passed` : ''}`],
+        ...(i.checks_retried ? [['·', 'a check failed, was retried, then passed']] : []),
+        // Self-merge is a neutral fact, not a verdict (craft-watch's wording).
+        ...(i.merged_by ? [[i.merged_by === data.owner.github ? '·' : '✓', i.merged_by === data.owner.github ? 'merged by its author' : `merged by ${i.merged_by}`]] : []),
         [i.merge_state === 'UNSTABLE' ? '·' : yes(i.merge_state), `merge state: ${i.merge_state ?? 'not reported'}`],
         [i.mergeable === 'CONFLICTING' ? '⚑' : yes(i.mergeable), `mergeable: ${i.mergeable ?? 'not reported'}`]]),
       ['·', `${plural(i.comments ?? 0, 'comment')} · labels: ${i.labels.length ? i.labels.join(', ') : 'none'}`],

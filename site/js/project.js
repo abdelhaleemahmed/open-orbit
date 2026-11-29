@@ -8,6 +8,7 @@ import { loadData } from './data.js';
 import { $, agoText, dayText, el, link, param } from './dom.js';
 import { countBy, journeyHref, projectHref, projects, waitingText } from './items.js';
 import { drawProjectMap } from './project-map.js';
+import { grouped, plainTitle } from './plain.js';
 import { renderMine } from './project-mine.js';
 import { COLOURS, light, shortName } from './sky-map.js';
 import { KINDS, plural, TRACKERS, WAITING } from './wording.js';
@@ -23,15 +24,9 @@ function titleLink(item) {
 }
 
 function renderNews(items, end) {
+  // As craft-watch: plain sentences from the titles, grouped by what kind of change each is.
   const inWeek = (iso) => iso && end - Date.parse(iso) < WEEK;
-  const groups = [
-    ['Sent', items.filter((i) => inWeek(i.created_at))],
-    ['Merged', items.filter((i) => inWeek(i.merged_at))],
-    ['Closed', items.filter((i) => i.state === 'closed' && inWeek(i.closed_at))],
-  ];
-  const seen = new Set(groups.flatMap(([, list]) => list.map((i) => i.id)));
-  groups.push(['Other changes', items.filter((i) => !seen.has(i.id) && inWeek(i.updated_at))]);
-  const shown = groups.filter(([, list]) => list.length);
+  const shown = grouped(items.filter((i) => inWeek(i.updated_at)));
   if (!shown.length) {
     const latest = [...items].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
     $('#news-groups').replaceChildren(el('p', { class: 'note' },
@@ -41,7 +36,12 @@ function renderNews(items, end) {
   $('#news-groups').replaceChildren(...shown.map(([name, list]) => {
     const div = el('div');
     const ul = el('ul', { class: 'list' });
-    ul.append(...list.slice(0, 8).map(titleLink));
+    ul.append(...list.slice(0, 8).map((i) => {
+      const what = inWeek(i.merged_at) ? 'merged' : i.state === 'closed' && inWeek(i.closed_at) ? 'closed' : inWeek(i.created_at) ? 'sent' : 'updated';
+      const row = el('li');
+      row.append(el('a', { href: journeyHref(i), title: i.title }, plainTitle(i.title)), ` · ${what} · `, link(i.url, `#${i.number}`));
+      return row;
+    }));
     div.append(el('h3', {}, name), ul);
     return div;
   }));

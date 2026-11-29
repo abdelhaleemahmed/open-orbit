@@ -113,12 +113,13 @@ export function drawLanes(svg, rows, asOf, currentId, onPick, releases = []) {
 
 // words: a word per event, or a function of the item ("shipped in v4.0.0").
 // Day view: what was sent, merged or closed on the last active day up to `asOf`, in the reader's time zone.
-export function dayView(items, asOf, words = { sent: 'sent', merged: 'merged', closed: 'closed' }) {
+// dayStart: the day to show (a chosen day); without it, the last day with something on it up to asOf.
+export function dayView(items, asOf, dayStart = null, words = { sent: 'sent', merged: 'merged', closed: 'closed' }) {
   const events = items.flatMap(eventsOf).filter((e) => e.t <= asOf).sort((a, b) => a.t - b.t);
-  if (!events.length) return { title: 'Day view', lines: ['Nothing was sent, merged or closed with these filters.'] };
-  const d = new Date(events[events.length - 1].t);
+  if (!events.length && dayStart === null) return { title: 'Day view', lines: ['Nothing was sent, merged or closed with these filters.'] };
+  const d = new Date(dayStart ?? events[events.length - 1].t);
   d.setHours(0, 0, 0, 0);
   const lines = events.filter((e) => e.t >= d.getTime() && e.t < d.getTime() + DAY)
     .map((e) => { const w = words[e.what]; return `${timeFmt.format(e.t)} · ${e.item.project.split('/').pop()} ${ref(e.item)} ${typeof w === 'function' ? w(e.item) : w} · ${e.item.title}`; });
-  return { title: `Day view · ${dayFmt.format(d)}`, lines };
+  return { title: `Day view · ${dayFmt.format(d)}`, lines: lines.length ? lines : ['Nothing was sent, merged or closed on this day with these filters.'] };
 }

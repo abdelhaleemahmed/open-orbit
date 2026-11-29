@@ -5,7 +5,7 @@
 // not an app; an arc is one contribution from the day it was sent to the day it was merged or closed
 // (an open one runs on to "now"); time is a log scale of age, because contributions span years, not 30 days.
 import { svgEl as el } from './dom.js';
-import { dayScale, END_X, timeScale, X0 } from './time-scales.js';
+import { dayScale, END_X, linearScale, timeScale, X0 } from './time-scales.js';
 
 export { END_X, X0 };
 export const CORE = { x: 230, y: 540 };
@@ -92,7 +92,8 @@ function createLane(project, index, count, defs, group) {
   const colour = COLOURS[index % COLOURS.length];
   const y = laneY(index, count);
   const d = `M${CORE.x},${CORE.y} C620,${CORE.y} 1000,${y} ${END_X},${y}`;
-  const lane = el('g', { class: 'lane', 'data-project': project.name });
+  // A lane whose source failed on the last run is dimmed, as craft-watch dims a stale app.
+  const lane = el('g', { class: 'lane', 'data-project': project.name, opacity: project.stale ? 0.4 : 1 });
   const line = el('path', { d, stroke: `url(#lane-${index})`, 'stroke-width': 1.4, fill: 'none' });
   defs.append(gradient(`lane-${index}`, colour, [[0, 0.1], [0.3, 1], [1, 0.9]]));
   lane.append(el('path', { d, stroke: colour, 'stroke-width': 12, 'stroke-opacity': 0.12, fill: 'none', filter: 'url(#bloom)' }), line);
@@ -111,7 +112,11 @@ function createLane(project, index, count, defs, group) {
 // a release a white dot ringed in the lane's colour with its version above (labels kept 70 px apart).
 function drawMark(l, item, from, add) {
   const p = translate(from);
-  if (item.kind === 'commit') {
+  if (item.kind === 'advisory') {  // craft-watch's advisory ring, with its fix version when there is one
+    p.append(el('circle', { class: 'ring', r: 10, fill: 'none', stroke: LIGHT.red, 'stroke-width': 2.5 }),
+      el('text', { x: 0, y: -18, 'text-anchor': 'middle', fill: '#FCA5A5', 'font-size': 13, 'font-weight': 800 },
+        `advisory ${item.title}${item.fixed ? ` · fixed in ${item.fixed}` : ''}`));
+  } else if (item.kind === 'commit') {
     p.append(el('circle', { r: 2.4, fill: l.colour, 'fill-opacity': 0.8, ...twinkle(item.id) }));  // craft-watch: 1.6 at 0.35, for lanes of ~100 commits; ours are sparser
   } else {
     p.append(el('circle', { r: 3.6, fill: '#FFFFFF', stroke: l.colour, 'stroke-width': 1.2, ...twinkle(item.id) }));
@@ -120,14 +125,14 @@ function drawMark(l, item, from, add) {
       p.append(el('text', { x: 0, y: -10, 'text-anchor': 'middle', fill: '#E8ECF2', 'font-size': 12, 'font-weight': 700, 'font-family': 'JetBrains Mono, ui-monospace, monospace' }, item.title));
     }
   }
-  p.firstChild.append(el('title', {}, `${item.kind === 'commit' ? 'Commit' : 'Release'} · ${item.title} · ${item.created_at.slice(0, 10)}`));
+  p.firstChild.append(el('title', {}, `${{ commit: 'Commit', release: 'Release', advisory: 'Advisory' }[item.kind]} · ${item.title} · ${item.created_at.slice(0, 10)}`));
   add(from.x, p, l.lane, item);
 }
 
 function drawItem(l, item, k, scale, add) {
   const at = (iso) => { const x = scale.x(Date.parse(iso)); return { x, y: yOnLane(l.samples, x) }; };
   const from = at(item.created_at);
-  if (item.kind === 'commit' || item.kind === 'release') return drawMark(l, item, from, add);
+  if (item.kind === 'commit' || item.kind === 'release' || item.kind === 'advisory') return drawMark(l, item, from, add);
   const endIso = item.merged_at ?? item.closed_at;
   const to = endIso ? at(endIso) : { x: END_X, y: yOnLane(l.samples, END_X) };
   const lift = arcLift((endIso ? Date.parse(endIso) : scale.end) - Date.parse(item.created_at)) * (k % 2 ? 1 : 0.8);
@@ -208,7 +213,7 @@ function drawTicks(scale) {
       g.append(el('line', { x1: x, y1: 160, x2: x, y2: 790, stroke: '#FFFFFF', 'stroke-opacity': gap ? 0.16 : 0.06, 'stroke-dasharray': gap ? '6 4' : '2 6' }));
     });
   } else {
-    ticks.push({ x: X0, label: monthFmt.format(scale.start), anchor: 'start' });
+    ticks.push({ x: X0, label: (scale.maxAge < 60 ? dayFmt : monthFmt).format(scale.start), anchor: 'start' });
     let last = END_X;
     for (const [days, label] of TICKS) {
       const x = scale.x(scale.end - days * DAY);
@@ -231,9 +236,10 @@ function drawHeadline(count, [line1, line2] = ['Every arc is a real contribution
 }
 
 // Draws the map into `svg`; returns the events (each part of each contribution, with its x) for replays.
-export function drawMap(svg, data, groups, { showAll = false, days = false, headline, end = Date.parse(data.generated_at) } = {}) {
+// since: a window replay's start (a plain time scale from there to now); days: collapsed days.
+export function drawMap(svg, data, groups, { showAll = false, days = false, since = null, headline, end = Date.parse(data.generated_at) } = {}) {
   const all = groups.flatMap((g) => g.items);
-  const scale = days ? dayScale(all, end) : timeScale(all, end);
+  const scale = days ? dayScale(all, end) : since ? linearScale(since, end) : timeScale(all, end);
   const defs = el('defs', {});
   const bloom = el('filter', { id: 'bloom', x: '-50%', y: '-50%', width: '200%', height: '200%' });
   bloom.append(el('feGaussianBlur', { stdDeviation: 5 }));

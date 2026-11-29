@@ -73,3 +73,20 @@ select {
 .switch { display: inline-flex; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; }
 .switch a { padding: 4px 12px; border-radius: 999px; color: var(--soft); font: 700 13px Inter, system-ui, sans-serif; text-decoration: none; }
 .switch a[aria-current="true"] { background: rgba(167, 139, 250, 0.25); color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* The download checker (check.html), after craft-watch's: a drop zone, the published SHA-256 values,
+   and the grid of official release pages. */
+.drop {
+  display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 2px dashed #3A4252; border-radius: 14px;
+  font-size: 15px; color: var(--soft); cursor: pointer;
+}
+.drop.over { border-color: var(--accent); background: rgba(167, 139, 250, 0.08); }
+.drop input { color: var(--soft); }
+.code {
+  overflow-x: auto; margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  color: var(--soft); font: 13px var(--mono); white-space: pre-wrap; word-break: break-all;
+}
+.mono { font-family: var(--mono); word-break: break-all; }
+.mono-list code { font: 12px var(--mono); color: var(--muted); word-break: break-all; }
+.downloads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.downloads li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-map); }

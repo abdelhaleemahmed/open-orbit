@@ -16,6 +16,7 @@ import { plural, TRACKERS, WAITING } from './wording.js';
 import { mineCounters, mineFocus, mineItems, mineJourney, renderMineHero } from './journey-mine.js';
 import { COLOURS } from './sky-map.js';
 import { mineGroups } from './mine.js';
+import { burst, burstText } from './facts.js';
 
 const DAY = 24 * 3600e3;
 const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -29,25 +30,48 @@ function fromUrl() {
   const p = new URLSearchParams(location.search);
   return {
     q: p.get('q') ?? '', tracker: p.get('tracker') ?? '', waiting: p.get('waiting') ?? '',
-    project: p.get('project') ?? '', days: p.get('days') ?? '',
+    project: p.get('project') ?? '', range: p.get('range') ?? p.get('days') ?? '', day: p.get('day') ?? '', from: p.get('from') ?? '', to: p.get('to') ?? '',
     state: (p.get('state') ?? 'open,merged,closed').split(',').filter(Boolean), id: p.get('id'),
+    who: (p.get('who') ?? 'human,bot,unknown').split(',').filter(Boolean),
   };
 }
 
 function toUrl(f) {
   const p = new URLSearchParams();
   if (view.mine) p.set('view', 'mine');
-  for (const k of ['q', 'tracker', 'waiting', 'project', 'days', 'id']) if (f[k]) p.set(k, f[k]);
+  for (const k of ['q', 'tracker', 'waiting', 'project', 'range', 'id']) if (f[k]) p.set(k, f[k]);
+  if (f.range === 'day' && f.day) p.set('day', f.day);
+  if (f.range === 'custom') for (const k of ['from', 'to']) if (f[k]) p.set(k, f[k]);
   if (f.state.length < 3) p.set('state', f.state.join(','));
+  if (view.mine && f.who.length < 3) p.set('who', f.who.join(','));
   history.replaceState(null, '', `${location.pathname}?${p}${location.hash}`);
 }
 
+// The chosen date range as [from, to] in milliseconds, in the reader's time zone (as craft-watch's).
+const midnight = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const parseDay = (v) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+function rangeOf(f, end) {
+  const today = midnight(end);
+  if (f.range === 'today') return [today, end];
+  if (f.range === 'yesterday') return [today - DAY, today - 1];
+  if (f.range === 'day' && f.day) return [parseDay(f.day), parseDay(f.day) + DAY - 1];
+  if (f.range === 'custom' && (f.from || f.to)) return [f.from ? parseDay(f.from) : 0, f.to ? parseDay(f.to) + DAY - 1 : end];
+  if (/^\d+$/.test(f.range)) return [end - Number(f.range) * DAY, end];
+  return [0, end];
+}
+const oneDay = (f) => ['today', 'yesterday', 'day'].includes(f.range);
+
+// Who wrote a commit, as craft-watch splits authors: a bot account, a person, or not recorded by GitHub.
+const whoOf = (i) => (!i.author ? 'unknown' : /\[bot\]$|^dependabot|^github-actions/i.test(i.author) ? 'bot' : 'human');
+
 function matches(i, f, end) {
   if (!f.state.includes(i.state)) return false;
+  if (view.mine && !f.who.includes(whoOf(i))) return false;
   if (f.tracker && i.tracker !== f.tracker) return false;
   if (f.waiting && (i.state !== 'open' || i.waiting_on !== f.waiting)) return false;
   if (f.project && i.project !== f.project) return false;
-  if (f.days && end - Date.parse(i.updated_at) > Number(f.days) * DAY) return false;
+  const [a, b] = rangeOf(f, end);  // something happened to it in the range: sent, changed, merged or closed
+  if (![i.created_at, i.updated_at, i.merged_at, i.closed_at].some((iso) => iso && Date.parse(iso) >= a && Date.parse(iso) <= b)) return false;
   const q = f.q.trim().toLowerCase();
   return !q || `${i.title} ${i.project} ${i.number} ${(i.labels || []).join(' ')}`.toLowerCase().includes(q);
 }
@@ -69,14 +93,28 @@ function fillControls(f) {
     ...Object.keys(TRACKERS).filter((t) => items.some((i) => i.tracker === t)).map((t) => option(t, TRACKERS[t], f.tracker)));
   $('#waiting').replaceChildren(option('', 'anyone', f.waiting), ...['author', 'maintainers', 'reviewers'].map((w) => option(w, WAITING[w], f.waiting)));
   $('#project').replaceChildren(option('', 'all projects', f.project), ...view.groups.map((p) => option(p.name, view.mine ? `${p.p.name} (${plural(p.p.commits.length, 'commit')})` : `${p.name} (${p.items.length})`, f.project)));
-  $('#days').value = f.days;
+  $('#range').value = f.range;
+  $('#day').value = f.day;
+  $('#from').value = f.from;
+  $('#to').value = f.to;
+  showDates(f.range);
   for (const box of document.querySelectorAll('input[name="state"]')) box.checked = f.state.includes(box.value);
+  for (const box of document.querySelectorAll('input[name="who"]')) box.checked = f.who.includes(box.value);
+  $('#who-set').hidden = !view.mine;
+}
+
+function showDates(range) {
+  $('#day-wrap').hidden = range !== 'day';
+  $('#from-wrap').hidden = range !== 'custom';
+  $('#to-wrap').hidden = range !== 'custom';
 }
 
 function readControls(id) {
   return {
-    q: $('#q').value, tracker: $('#tracker').value, waiting: $('#waiting').value, project: $('#project').value, days: $('#days').value, id,
+    q: $('#q').value, tracker: $('#tracker').value, waiting: $('#waiting').value, project: $('#project').value, id,
+    range: $('#range').value, day: $('#day').value, from: $('#from').value, to: $('#to').value,
     state: [...document.querySelectorAll('input[name="state"]:checked')].map((b) => b.value),
+    who: [...document.querySelectorAll('input[name="who"]:checked')].map((b) => b.value),
   };
 }
 
@@ -132,7 +170,7 @@ function below(currentId) {
     .sort((a, b) => a.t - b.t);
   drawLanes($('#lanes'), rows.slice(0, ROWS_MAX), at, currentId, pick, releases);
   $('#shown').textContent = `Showing ${Math.min(rows.length, ROWS_MAX)} of ${plural(rows.length, noun())} at this time${rows.length > ROWS_MAX ? ' (newest first)' : ''}. Checks show the latest result.`;
-  const day = dayView(view.shown, at, view.mine ? { sent: 'committed', merged: (i) => `shipped in ${i.release.tag}`, closed: 'closed' } : undefined);
+  const day = dayView(view.shown, at, oneDay(view.f) ? rangeOf(view.f, Date.parse(view.data.generated_at))[0] : null, view.mine ? { sent: 'committed', merged: (i) => `shipped in ${i.release.tag}`, closed: 'closed' } : undefined);
   $('#daylist-title').textContent = day.title;
   $('#daylist').replaceChildren(...day.lines.map((line) => el('li', {}, line)));
   if (view.mine) {  // as craft-watch: the versions published in the range, newest first
@@ -150,9 +188,15 @@ function render() {
   const end = Date.parse(view.data.generated_at);
   view.shown = view.items.filter((i) => matches(i, view.f, end));
   $('#count').textContent = `${plural(view.shown.length, noun())} of ${view.items.length}`;
-  const events = view.shown.flatMap(eventsOf);
-  view.scrub = events.length ? dayScale(events.map((e) => ({ created_at: new Date(e.t).toISOString() })), end, 0, 1000) : null;
-  view.asOf = end;
+  const [a, b] = rangeOf(view.f, end);
+  const events = view.shown.flatMap(eventsOf).filter((e) => e.t >= a && e.t <= b);
+  view.scrub = events.length ? dayScale(events.map((e) => ({ created_at: new Date(e.t).toISOString() })), Math.min(b, end), 0, 1000) : null;
+  view.asOf = Math.min(b, end);
+  // craft-watch's merge burst (for my projects: a commit burst), in the chosen range.
+  const times = view.mine ? events.filter((e) => e.what === 'sent').map((e) => e.t) : events.filter((e) => e.what === 'merged').map((e) => e.t);
+  const found = burst(times);
+  $('#burst-all').hidden = !found;
+  if (found) $('#burst-all').textContent = burstText(found, view.mine ? 'commits' : 'merged');
   $('#scrub').value = '1000';
   below(hero().id);
 }
@@ -202,8 +246,9 @@ loadData().then((data) => {
   fillControls(view.f);
   render();
   renderChrome(data);
-  for (const id of ['q', 'tracker', 'waiting', 'project', 'days']) $(`#${id}`).addEventListener('input', onChange);
-  for (const box of document.querySelectorAll('input[name="state"]')) box.addEventListener('change', onChange);
+  for (const id of ['q', 'tracker', 'waiting', 'project', 'range', 'day', 'from', 'to']) $(`#${id}`).addEventListener('input', onChange);
+  $('#range').addEventListener('input', () => showDates($('#range').value));
+  for (const box of document.querySelectorAll('input[name="state"], input[name="who"]')) box.addEventListener('change', onChange);
 }).catch(renderError);
 
 // The slider walks the active days (one equal step per day with activity), as the rows' time axis does.
@@ -212,7 +257,12 @@ $('#scrub').addEventListener('input', () => {
   view.asOf = Math.min(Date.parse(view.data.generated_at), view.scrub.t(Number($('#scrub').value)) + DAY - 1);
   below(focus().item.id);
 });
-$('#now').addEventListener('click', () => { view.asOf = Date.parse(view.data.generated_at); $('#scrub').value = '1000'; below(focus().item.id); });
+$('#now').addEventListener('click', () => {
+  const end = Date.parse(view.data.generated_at);
+  view.asOf = Math.min(end, rangeOf(view.f, end)[1]);
+  $('#scrub').value = '1000';
+  below(focus()?.item.id);
+});
 $('#plain-toggle').addEventListener('click', (e) => {
   view.plain = !view.plain;
   e.currentTarget.setAttribute('aria-pressed', String(view.plain));

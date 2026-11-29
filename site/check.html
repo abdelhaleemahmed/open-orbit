@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrib Watch · Check your download</title>
+  <meta name="description" content="Check that a file you downloaded is the real release of one of my projects: its SHA-256 is worked out in your browser and compared with GitHub's. Nothing is uploaded.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/project.css">
+</head>
+<body>
+  <div class="page">
+    <header class="head">
+      <div class="brandrow">
+        <a class="brand" href="index.html">CONTRIB<span> WATCH</span></a>
+        <span id="owner-badge" class="badge">Check</span>
+      </div>
+      <span class="sub">Is my download the real one? Checked in your browser: the file never leaves your computer.</span>
+      <div class="navrow">
+        <nav class="switch" aria-label="What to show"><a href="index.html" data-view="contributions">Contributions</a><a href="index.html?view=mine" data-view="mine" aria-current="true">My projects</a></nav>
+        <a href="index.html?view=mine">← Space view</a>
+        <a href="project.html?view=mine">All my projects</a>
+        <span id="status" class="status">Loading data…</span>
+      </div>
+    </header>
+
+    <p id="banner" class="banner" hidden></p>
+
+    <div class="top">
+      <div class="left">
+        <section class="panel" aria-labelledby="h-check">
+          <h2 id="h-check">Check your file</h2>
+          <p>Choose the file you downloaded. Its SHA-256 is worked out here, in your browser, and compared with the SHA-256 GitHub publishes for every release file of my projects.</p>
+          <label class="drop" id="drop">Choose a file, or drop it here
+            <input type="file" id="file">
+          </label>
+          <div id="answer" class="result" hidden></div>
+          <p id="hash" class="note mono"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="h-self">
+          <h2 id="h-self">Or check it yourself</h2>
+          <div class="pickers">
+            <label>Project <select id="project-pick"></select></label>
+            <label>Version <select id="version-pick"></select></label>
+          </div>
+          <p class="note">Run one of these on the file, then compare the answer with the list below:</p>
+          <pre class="code">macOS:   shasum -a 256 path/to/file
+Linux:   sha256sum path/to/file
+Windows: certutil -hashfile path\to\file SHA256</pre>
+          <ol id="assets" class="list mono-list"></ol>
+          <p id="release-link" class="note"></p>
+        </section>
+      </div>
+
+      <aside class="side">
+        <section class="panel" aria-labelledby="h-real">
+          <h2 id="h-real">Get the real download</h2>
+          <p class="note">Official GitHub release pages only.</p>
+          <ul id="downloads" class="downloads"></ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer id="foot" class="foot"></footer>
+  </div>
+  <script type="module" src="js/check.js"></script>
+</body>
+</html>

@@ -10,6 +10,8 @@ import { countBy, journeyHref, projectHref, projects, waitingText } from './item
 import { drawMap, END_X, shortName, showUntil, X0 } from './sky-map.js';
 import { drawPinned } from './pinned.js';
 import { makeZoom } from './zoom.js';
+import { plainTitle } from './plain.js';
+import { burst, burstText, busiestDay } from './facts.js';
 import { mineGroups, mineHero, mineSections } from './mine.js';
 import { KINDS, plural, WAITING } from './wording.js';
 
@@ -17,7 +19,10 @@ const WEEK = 7 * 24 * 3600e3;
 const SHOWN = 6;          // per group; the rest are one click away in the filtered list
 const REPLAY_MS = 30e3;   // the whole history, swept left to right at an even pace
 const params = new URLSearchParams(location.search);
-const view = { data: null, groups: [], map: null, mode: params.get('mode') === 'replay' ? 'replay' : 'live',
+// Replays, as craft-watch's: the last 7 days, the last 30 days (each on a plain time scale), or all of it.
+const WINDOWS = { week: 7 * 24 * 3600e3, month: 30 * 24 * 3600e3 };
+const REPLAYS = { week: 'the last 7 days', month: 'the last 30 days', replay: 'all of it' };
+const view = { data: null, groups: [], map: null, mode: REPLAYS[params.get('mode')] ? params.get('mode') : 'live',
   showAll: params.get('projects') === 'all', active: params.get('active') === '1', collapse: params.get('collapse') === '1', mine: params.get('view') === 'mine', headline: undefined, x: END_X, last: 0, looping: false };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const zoom = makeZoom($('#space'), () => $('#hero').classList.contains('watching'),
@@ -27,6 +32,7 @@ const zoom = makeZoom($('#space'), () => $('#hero').classList.contains('watching
     if (view.map) drawPinned(view.map, vb);  // dates and names follow every zoom and drag
   });
 const bigFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+const stampFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
 function facts(data) {
   const open = data.items.filter((i) => i.state === 'open');
@@ -35,6 +41,12 @@ function facts(data) {
   const out = Object.keys(WAITING).filter((k) => k !== 'nobody' && waiting[k])
     .map((k) => [WAITING[k], plural(waiting[k], 'contribution')]);
   if (merged.length) out.push(['Latest merge', `${shortName(merged[0].project)} #${merged[0].number}, ${dayText(merged[0].merged_at)}`]);
+  // craft-watch's facts: the busiest day, and a merge burst when there is one.
+  const events = data.items.flatMap((i) => [i.created_at, i.merged_at, i.closed_at]).filter(Boolean).map(Date.parse);
+  const busy = busiestDay(events);
+  if (busy) out.push(['Busiest day', `${busy.text} sent, merged or closed`]);
+  const b = burst(merged.map((i) => Date.parse(i.merged_at)));
+  if (b) out.push(['Merge burst', burstText(b, 'merged')]);
   return out;
 }
 
@@ -69,7 +81,7 @@ function renderHero(data, groups) {
 // The sentence for one contribution: its title (to its journey), where it went, its number, who acts next.
 function sentence(item, tail) {
   const li = el('li');
-  li.append(el('a', { href: journeyHref(item) }, item.title), ' — ',
+  li.append(el('a', { href: journeyHref(item), title: item.title }, plainTitle(item.title)), ' — ',
     el('a', { href: projectHref(item.project) }, shortName(item.project)), ` ${KINDS[item.kind]} `,
     link(item.url, `#${item.number}`), ` · ${tail}`);
   return li;
@@ -136,12 +148,22 @@ function shownGroups() {
     .filter((g) => g.items.length).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
 }
 
+const replaying = () => view.mode !== 'live';
+
+// In a window replay only what was active in the window is drawn, as craft-watch draws its windows.
+function windowed(groups) {
+  const since = WINDOWS[view.mode] ? Date.parse(view.data.generated_at) - WINDOWS[view.mode] : null;
+  if (!since) return { groups, since };
+  const last = (i) => Math.max(...[i.created_at, i.updated_at, i.merged_at, i.closed_at].filter(Boolean).map(Date.parse));
+  return { since, groups: groups.map((g) => ({ ...g, items: g.items.filter((i) => last(i) >= since) })).filter((g) => g.items.length) };
+}
+
 function draw() {
-  const groups = shownGroups();
-  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.collapse, headline: view.headline });
+  const { groups, since } = windowed(shownGroups());
+  view.map = drawMap($('#space'), view.data, groups, { showAll: view.showAll, days: view.collapse, since: view.collapse ? null : since, headline: view.headline });
   $('#active').setAttribute('aria-pressed', String(view.active));
   $('#collapse').setAttribute('aria-pressed', String(view.collapse));
-  $('#space').classList.toggle('replay', view.mode === 'replay');
+  $('#space').classList.toggle('replay', replaying());
   const more = $('#more');
   const others = groups.length - 8;
   more.hidden = others <= 0;
@@ -153,12 +175,13 @@ function draw() {
 
 function show() {
   showUntil(view.map, view.x);
-  view.map.head.style.display = view.mode === 'replay' ? '' : 'none';
+  view.map.head.style.display = replaying() ? '' : 'none';
   const big = $('#bigclock');
-  big.hidden = view.mode !== 'replay';
-  if (view.mode === 'replay') {
-    big.textContent = bigFmt.format(view.map.scale.t(view.x));
-    $('#clock').textContent = `Replay · ${describe()} · ${view.collapse ? 'each day at the same pace' : 'each stretch of the time scale at the same pace'}`;
+  big.hidden = !replaying();
+  if (replaying()) {
+    big.textContent = (WINDOWS[view.mode] ? stampFmt : bigFmt).format(view.map.scale.t(view.x));
+    const pace = view.collapse ? 'each day at the same pace' : WINDOWS[view.mode] ? 'time at an even pace' : 'each stretch of the time scale at the same pace';
+    $('#clock').textContent = `Replay · ${REPLAYS[view.mode]} in 30 s · ${describe()} · ${pace}`;
   } else {
     $('#clock').textContent = `Now · ${describe()} · collected ${agoText(view.data.generated_at)}`;
   }
@@ -171,7 +194,7 @@ function describe() {
 function frame(now) {
   const elapsed = now - view.last;
   view.last = now;
-  if (view.mode !== 'replay') { view.looping = false; return; }
+  if (!replaying()) { view.looping = false; return; }
   view.x += (elapsed / REPLAY_MS) * (END_X - X0);
   if (view.x > END_X + 40) view.x = X0 - 10;  // a short rest on "now", then loop
   show();
@@ -181,7 +204,7 @@ function frame(now) {
 function writeUrl() {
   const q = new URLSearchParams();
   if (view.mine) q.set('view', 'mine');
-  if (view.mode === 'replay') q.set('mode', 'replay');
+  if (replaying()) q.set('mode', view.mode);
   if (view.showAll) q.set('projects', 'all');
   if (view.active) q.set('active', '1');
   if (view.collapse) q.set('collapse', '1');
@@ -191,12 +214,12 @@ function writeUrl() {
 
 function setMode(mode) {
   view.mode = mode;
-  view.x = mode === 'replay' && !reduced ? X0 - 10 : END_X;
+  view.x = mode !== 'live' && !reduced ? X0 - 10 : END_X;
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
   writeUrl();
   if (!view.data) return;
   draw();
-  if (mode === 'replay' && !reduced && !view.looping) {
+  if (mode !== 'live' && !reduced && !view.looping) {
     view.looping = true;
     view.last = performance.now();
     requestAnimationFrame(frame);
@@ -218,10 +241,12 @@ loadData().then((data) => {
   data.projects = data.projects ?? [];
   for (const a of document.querySelectorAll('[data-view]')) a.setAttribute('aria-current', String((a.dataset.view === 'mine') === view.mine));
   if (view.mine) {
-    view.groups = mineGroups(data);
+    const failed = new Set(data.sources.filter((s) => !s.ok).map((s) => s.name));
+    view.groups = mineGroups(data).map((g) => ({ ...g, stale: failed.has('projects') }));
     renderMine(data, view.groups);
   } else {
-    view.groups = projects(data.items);
+    const failed = new Set(data.sources.filter((s) => !s.ok).map((s) => s.name));
+    view.groups = projects(data.items).map((g) => ({ ...g, stale: g.items.every((i) => failed.has(i.source)) }));
     renderHero(data, view.groups);
     renderWaiting(data);
     renderNews(data);
@@ -230,7 +255,7 @@ loadData().then((data) => {
   renderChrome(data);
   $('#bar-status').textContent = $('#status').textContent;
   $('#bar-status').className = $('#status').className;
-  if (view.mode === 'replay' || view.showAll || view.active || view.collapse) setWatching(true, view.mode);
+  if (replaying() || view.showAll || view.active || view.collapse) setWatching(true, view.mode);
   else setMode('live');
 }).catch(renderError);
 

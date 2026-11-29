@@ -4,11 +4,12 @@
 // numbers, "What changed"), MIT License: see LICENSES/craft-watch-MIT.txt - in the same panels the
 // contribution page uses, with their headings changed. Everything is from public GitHub records.
 import { $, agoText, dayText, el, link, svgEl } from './dom.js';
-import { activity, mineGroups, mineHref } from './mine.js';
+import { activity, fixOf, mineGroups, mineHref } from './mine.js';
 import { mineJourney } from './journey-mine.js';
 import { COLOURS } from './sky-map.js';
 import { dayScale } from './time-scales.js';
 import { plural } from './wording.js';
+import { grouped, plainTitle } from './plain.js';
 
 const DAY = 24 * 3600e3;
 const MONO = 'JetBrains Mono, ui-monospace, monospace';
@@ -57,6 +58,16 @@ function versionMap(svg, p, colour, end) {
   svg.append(svgEl('text', { x: X1 + 30, y: 60, 'text-anchor': 'end', fill: '#6B7585', 'font-size': 12, 'font-weight': 600 }, 'now'));
 }
 
+// craft-watch's "Days from advisory to fix": the median, only when an advisory has a fixed release.
+function advisoryStat(p) {
+  const days = (p.advisories ?? []).map((a) => fixOf(a, p) && (Date.parse(fixOf(a, p).published_at) - Date.parse(a.published_at)) / DAY).filter((d) => d !== null && d !== undefined).sort((x, y) => x - y);
+  if (!days.length) return [];
+  const b = el('div', { class: 'stat' });
+  b.append(el('span', { class: 'label' }, 'DAYS FROM ADVISORY TO FIX'), el('span', { class: 'value' }, days[Math.floor((days.length - 1) / 2)].toFixed(1)),
+    el('span', { class: 'note' }, `median of ${plural(days.length, 'advisory', 'advisories')} with a fixed release`));
+  return [b];
+}
+
 function result(box, colour, title, body, extra) {
   box.className = `result ${colour}`;
   box.replaceChildren(el('span', { class: 'title' }, title), el('span', { class: 'text' }, body));
@@ -95,8 +106,10 @@ export function renderMine(data, name) {
   document.documentElement.style.setProperty('--lane', colour);
 
   const week = (iso) => end - Date.parse(iso) < 7 * DAY;
+  // As craft-watch: plain sentences from the commit messages, grouped by kind of change; releases first.
   const news = [['Releases', p.releases.filter((r) => week(r.published_at)).map((r) => li(link(r.url, r.tag), ` · ${dayText(r.published_at)}`))],
-    ['Commits', p.commits.filter((c) => week(c.t)).slice(0, 8).map((c) => li(link(c.url, c.title)))]].filter(([, l]) => l.length);
+    ...grouped(p.commits.filter((c) => week(c.t)).slice(0, 8)).map(([g, list]) => [g, list.map((c) => li(link(c.url, plainTitle(c.title))))])]
+    .filter(([, l]) => l.length);
   $('#news-groups').replaceChildren(...(news.length ? news.map(([h, l]) => { const d = el('div'); const ul = el('ul', { class: 'list' }); ul.append(...l); d.append(el('h3', {}, h), ul); return d; })
     : [el('p', { class: 'note' }, p.commits[0] ? `Nothing committed or released in the last 7 days. The latest commit was ${dayText(p.commits[0].t)}: "${p.commits[0].title}".` : 'No commits yet.')]));
   text('#see-all', 'See all changes →');
@@ -121,10 +134,18 @@ export function renderMine(data, name) {
   text('#h-where', 'Get the real one');
   const official = el('p');
   official.append('Official source: ', link(p.releases.length ? `${p.url}/releases` : p.url, p.releases.length ? `${p.repo} releases` : p.repo), '. Download only from there.');
-  $('#where').replaceChildren(official, el('p', { class: 'note' }, p.releases[0] ? `Latest release in our data: ${p.releases[0].tag} (${dayText(p.releases[0].published_at)}).` : 'No release is published yet.'));
+  const files = p.releases[0]?.assets ?? [];
+  const checker = el('p');
+  checker.append(el('a', { href: `check.html?mine=${encodeURIComponent(p.name)}` }, 'Check your downloaded file →'), el('span', { class: 'note' }, ' (in your browser, nothing uploaded)'));
+  $('#where').replaceChildren(official, el('p', { class: 'note' }, p.releases[0]
+    ? `Latest release in our data: ${p.releases[0].tag} (${dayText(p.releases[0].published_at)}); GitHub publishes a SHA-256 for ${files.filter((f) => f.sha256).length} of its ${plural(files.length, 'file')}.`
+    : 'No release is published yet.'), ...(files.length ? [checker] : []));
   text('#h-how', 'What it is');
   $('#how').replaceChildren(...[p.description ?? 'No description on GitHub.', `Written mostly in ${p.language ?? 'an unreported language'}; licence ${p.licence ?? 'not stated'}.`,
-    `Started ${dayText(p.created_at)}; ${plural(p.commits_total, 'commit')}, ${plural(p.stars, 'star')}, ${plural(p.forks, 'fork')}.`].map((t) => el('li', {}, t)));
+    `Started ${dayText(p.created_at)}; ${plural(p.commits_total, 'commit')}, ${plural(p.stars, 'star')}, ${plural(p.forks, 'fork')}.`,
+    p.scorecard ? `OpenSSF Scorecard: ${p.scorecard.score}/10 (${p.scorecard.date}).` : 'OpenSSF Scorecard: not scored yet.',
+    (p.advisories ?? []).length ? `${plural(p.advisories.length, 'published security advisory', 'published security advisories')}.` : 'No published security advisories.',
+  ].map((t) => el('li', {}, t)));
   $('#how').nextElementSibling.textContent = 'From the repository\'s own GitHub record.';
   $('#alerts').replaceChildren(li('On the repository page, choose Watch, then Custom, and tick Releases.'),
     li('Or subscribe to the releases feed in any feed reader: ', link(`${p.url}/releases.atom`, `${p.url.replace('https://', '')}/releases.atom`), '.'));
@@ -133,7 +154,9 @@ export function renderMine(data, name) {
   result($('#next-box'), a.light, a.title, `${a.why[0].toUpperCase()}${a.why.slice(1)}.`);
   $('#next-evidence').replaceChildren(...[p.commits[0] && `last commit ${agoText(p.commits[0].t)}: ${p.commits[0].title}`,
     p.releases[0] && `last release ${p.releases[0].tag}, ${dayText(p.releases[0].published_at)}`,
-    ...a.waiting.map((o) => `${o.kind === 'issue' ? 'issue' : 'pull request'} #${o.number} by ${o.author}, opened ${agoText(o.created_at)}`)].filter(Boolean).map((t) => el('li', {}, t)));
+    ...a.waiting.map((o) => `${o.kind === 'issue' ? 'issue' : 'pull request'} #${o.number} by ${o.author}, opened ${agoText(o.created_at)}`),
+    ...(p.advisories ?? []).map((x) => `advisory ${x.ghsa} (${x.severity ?? 'severity not given'}), ${dayText(x.published_at)}: ${fixOf(x, p) ? `fixed in ${fixOf(x, p).tag}` : 'no fixed release yet'}`)]
+    .filter(Boolean).map((t) => el('li', {}, t)));
 
   text('#h-one', 'What do we see for one version?');
   const labels = document.querySelectorAll('.pickers label');
@@ -149,6 +172,10 @@ export function renderMine(data, name) {
   const perWeek = p.commits.filter((c) => end - Date.parse(c.t) < 84 * DAY).length / 12;
   $('#stats').replaceChildren(stat('Commits per week', perWeek.toFixed(1), 'average over the last 12 weeks, default branch'),
     stat('Releases', String(p.releases_total), p.releases[0] ? `latest ${p.releases[0].tag}` : 'none yet'),
+    ...advisoryStat(p),
+    // craft-watch's "Tagged AI co-author": the share of the newest commits with an AI Co-authored-by line.
+    stat('Tagged AI co-author', p.commits.length ? `${Math.round((p.commits.filter((c) => c.ai).length / p.commits.length) * 100)}%` : '—',
+      `of the newest ${plural(p.commits.length, 'commit')}, with a Co-authored-by AI tag`),
     stat('Stars', String(p.stars), `${plural(p.forks, 'fork')}`));
 
   text('#h-changed', 'What changed');

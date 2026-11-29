@@ -26,7 +26,7 @@ function ownLabel(l, y) {
   const counts = el('text', { x: textX, y: y + (compact ? 19 : 26), fill: '#FACC15', 'font-size': compact ? 11 : 13, 'font-weight': 700 }, line);
   const dot = el('circle', { cx: NAME_X + 7, cy: y + (compact ? -4 : -5), r: 5, fill: LIGHT[state], stroke: '#0B0D12', 'stroke-width': 1.5 });
   dot.append(el('title', {}, why));
-  const link = el('a', { href, 'data-project': project.name });
+  const link = el('a', { href, 'data-project': project.name, opacity: project.stale ? 0.5 : 1 });
   link.append(dot, name, counts);
   return link;
 }
@@ -49,7 +49,7 @@ function nameLabel(l, y) {
   const state = light(items);
   const dot = el('circle', { cx: NAME_X + 7, cy: y + (compact ? -4 : -5), r: 5, fill: LIGHT[state], stroke: '#0B0D12', 'stroke-width': 1.5 });
   dot.append(el('title', {}, { red: 'Something here waits on me', yellow: 'Open, waiting on the project', green: 'Nothing open' }[state]));
-  const link = el('a', { href: projectHref(project.name), 'data-project': project.name });
+  const link = el('a', { href: projectHref(project.name), 'data-project': project.name, opacity: project.stale ? 0.5 : 1 });
   link.append(dot, name, counts);
   return link;
 }

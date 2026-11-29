@@ -46,3 +46,14 @@ export function dayScale(items, end, x0 = X0, x1 = END_X) {
     },
   };
 }
+
+// A window replay (the last 7 or 30 days): a plain, even time scale from `start` to `end`, as craft-watch
+// replays its windows. Anything before `start` sits at the left edge.
+export function linearScale(start, end) {
+  const span = Math.max(1, end - start);
+  return {
+    start, end, maxAge: span / DAY, linear: true,
+    x: (t) => X0 + (END_X - X0) * Math.min(1, Math.max(0, (t - start) / span)),
+    t: (x) => start + ((x - X0) / (END_X - X0)) * span,
+  };
+}

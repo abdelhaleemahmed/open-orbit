@@ -30,17 +30,28 @@
 
   <section class="all" id="all" aria-labelledby="all-title">
     <h2 id="all-title">All contributions</h2>
+    <p id="burst-all" class="burst" hidden></p>
     <p class="note">Every contribution that matches the filters. Click a row to move the journey and the X-RAY above to it. The filters are kept in the address, so a view can be shared.</p>
 
     <div class="filters" aria-label="Filters">
       <label>Search <input type="search" id="q" placeholder="title, project, number, label"></label>
-      <label>Changed <select id="days">
-        <option value="">any time</option><option value="7">last 7 days</option>
-        <option value="30">last 30 days</option><option value="365">last year</option>
+      <label>Date <select id="range">
+        <option value="">any time</option><option value="today">today</option><option value="yesterday">yesterday</option>
+        <option value="7">last 7 days</option><option value="30">last 30 days</option><option value="365">last year</option>
+        <option value="day">a specific day</option><option value="custom">custom range</option>
       </select></label>
+      <label id="day-wrap" hidden>Day <input type="date" id="day"></label>
+      <label id="from-wrap" hidden>From <input type="date" id="from"></label>
+      <label id="to-wrap" hidden>To <input type="date" id="to"></label>
       <label>Tracker <select id="tracker"></select></label>
       <label>Project <select id="project"></select></label>
       <label>Waiting on <select id="waiting"></select></label>
+      <fieldset id="who-set" hidden>
+        <legend>Who</legend>
+        <label><input type="checkbox" name="who" value="human" checked> human</label>
+        <label><input type="checkbox" name="who" value="bot" checked> bot</label>
+        <label><input type="checkbox" name="who" value="unknown" checked> not recorded</label>
+      </fieldset>
       <fieldset>
         <legend>State</legend>
         <label><input type="checkbox" name="state" value="open" checked> open</label>

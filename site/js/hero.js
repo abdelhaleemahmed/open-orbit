@@ -77,6 +77,10 @@ function flow(svg, m, top) {
   }
   svg.append(el('circle', { cx: 80, cy: 540, r: 9, fill: m.hollow ? 'none' : '#FFFFFF', stroke: '#C9D1DC', 'stroke-width': 1.5 }));
   if (m.ring) svg.append(el('circle', { cx: 80, cy: 540, r: 18, fill: 'none', stroke: '#EF4444', 'stroke-width': 2.5 }));
+  if (m.retried) {  // craft-watch's loop back from the robots to the start: a check failed, was retried, then passed
+    svg.append(el('path', { d: 'M900,540 C840,420 690,400 600,470 C560,500 540,540 560,540', stroke: '#EF4444', 'stroke-width': 2, 'stroke-opacity': 0.8, 'stroke-dasharray': '5 7', fill: 'none' }),
+      el('text', { x: 760, y: 412, fill: '#FCA5A5', 'font-size': 15, 'font-weight': 700, 'text-anchor': 'middle' }, 'a check failed → retried → passed'));
+  }
   STATIONS_X.forEach((x, k) => {
     const s = m.steps[k + 1];
     svg.append(el('circle', { cx: x, cy: 540, r: 9, fill: s.red ? '#EF4444' : s.lit ? '#22C55E' : m.closed ? '#6B7585' : GREY, stroke: '#0B0D12', 'stroke-width': 2 }));
@@ -145,7 +149,7 @@ function legend(svg, list) {
   }
 }
 
-// m: { brand, chips, tabs, speed (or null), title, reason, steps[6], mates, hollow, ring, closed, badge,
+// m: { brand, chips, tabs, speed (or null), title, reason, steps[6], mates, hollow, ring, retried, closed, badge,
 //      strip { title, points, empty }, counts [line, note], xray (or null), headline, legend }
 export function drawHero(svg, m) {
   svg.replaceChildren();

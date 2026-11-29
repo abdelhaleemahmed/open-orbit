@@ -5,6 +5,7 @@
 // GitHub records no review for a commit pushed directly, so "checked by people" says so rather than guess.
 import { agoText, dayText } from './dom.js';
 import { drawHero } from './hero.js';
+import { plainTitle } from './plain.js';
 import { mineGroups } from './mine.js';
 import { COLOURS } from './sky-map.js';
 import { plural } from './wording.js';
@@ -22,7 +23,7 @@ export function mineItems(data) {
       const rel = releases.find((r) => r.published_at >= c.t) ?? null;
       return { id: `${p.repo}@${c.sha}`, kind: 'commit', number: c.sha.slice(0, 7), title: c.title, url: c.url, project: p.repo,
         tracker: 'github', labels: [], created_at: c.t, updated_at: c.t, merged_at: rel?.published_at ?? null, closed_at: null,
-        state: rel ? 'merged' : 'open', checks: c.checks, author: c.author, release: rel, waiting_on: null, p };
+        state: rel ? 'merged' : 'open', checks: c.checks, ai: c.ai, author: c.author, release: rel, waiting_on: null, p };
     });
   });
 }
@@ -70,7 +71,7 @@ export function renderMineHero(svg, data, items, focus, view) {
         ['open from others', data.projects.reduce((n, q) => n + q.others.filter((o) => o.state === 'open' && !o.mine).length, 0)],
         ['projects', data.projects.length]],
     } : null,
-    title: `${technical ? `${i.number} ` : ''}${i.title}`, reason: focus.reason,
+    title: technical ? `${i.number} ${i.title}` : plainTitle(i.title), reason: focus.reason,
     steps: [
       { title: '1 · I write a change', sub: technical ? `${i.number} · ${i.created_at}` : `written ${dayText(i.created_at)}`, lit: true, href: i.url },
       { title: '2 · Checked by people', sub: 'no review recorded for a commit', lit: false },
@@ -89,10 +90,15 @@ export function renderMineHero(svg, data, items, focus, view) {
     xray: view.xray ? { caption: 'what GitHub says', lines: [['head', 'THE CHANGE'],
       [i.checks === 'SUCCESS' ? '✓' : failing ? '⚑' : '?', `checks: ${i.checks ?? 'not reported'}`], ['·', `commit ${i.number} · by ${i.author ?? 'not recorded'}`],
       ['?', 'review: not recorded for a commit'],
+      ['·', i.ai ? 'tagged with an AI co-author' : 'no AI co-author tag'],
       ['head', `THE RELEASE ${rel ? rel.tag : '· not shipped yet'}`],
-      ...(rel ? [['·', `published ${dayText(rel.published_at)}`], [rel.prerelease ? '⚑' : '✓', rel.prerelease ? 'a pre-release' : 'a full release']] : [['?', 'no release after this change yet']]),
+      ...(rel ? [['·', `published ${dayText(rel.published_at)}`], [rel.prerelease ? '⚑' : '✓', rel.prerelease ? 'a pre-release' : 'a full release'],
+        [rel.assets.some((f) => f.sha256) ? '✓' : '?', rel.assets.length ? `SHA-256 published for ${rel.assets.filter((f) => f.sha256).length} of ${plural(rel.assets.length, 'file')}` : 'no files: source only'],
+        ['?', 'built by CI from the tagged commit: not found']] : [['?', 'no release after this change yet']]),
       ['head', 'THE PROJECT'], ['·', `${p.language ?? 'language not reported'} · licence ${p.licence ?? 'not stated'}`],
-      ['·', `${plural(p.stars, 'star')} · ${plural(p.forks, 'fork')}`]] } : null,
+      ['·', `${plural(p.stars, 'star')} · ${plural(p.forks, 'fork')}`],
+      [p.scorecard ? '·' : '?', p.scorecard ? `OpenSSF Scorecard: ${p.scorecard.score}/10` : 'OpenSSF Scorecard: not scored'],
+      [(p.advisories ?? []).length ? '⚑' : '✓', (p.advisories ?? []).length ? plural(p.advisories.length, 'published advisory', 'published advisories') : 'no published advisories']] } : null,
     headline: 'One change, from idea to your computer.',
     legend: [['#FFFFFF', 'a change (commit)'], ['#22C55E', 'passed checks'], ['#EF4444', 'checks failed'], ['#60A5FA', 'in a version'], ['#3A4252', 'not yet']],
   });

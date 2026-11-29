@@ -141,6 +141,26 @@ def main():
                       and "view=mine" in page.url)
                 page.goto(base + "project.html?view=mine", wait_until="networkidle")
                 check("my projects: the list page shows every listed project", page.locator("#counters a").count() == len(mine))
+            page.goto(base + "?mode=week&projects=all", wait_until="networkidle")
+            week = set(page.eval_on_selector_all("#space .evt", "es => es.map(e => e.dataset.id)"))
+            check("landing: the 7-day replay draws only what was active in the window, with its clock",
+                  page.is_visible("#bigclock") and page.get_attribute("[data-mode=week]", "aria-pressed") == "true"
+                  and len(week) <= len(data["items"]))
+            day = max(i["created_at"] for i in data["items"])[:10]
+            page.goto(base + f"journey.html?range=day&day={day}#all", wait_until="networkidle")
+            check(f"journey: 'a specific day' ({day}) moves the Day view to that day",
+                  page.is_visible("#day") and page.input_value("#day") == day and "Day view" in page.inner_text("#daylist-title"))
+            page.goto(base + "check.html", wait_until="networkidle")
+            page.set_input_files("#file", files=[{"name": "abc.txt", "mimeType": "text/plain", "buffer": b"abc"}])
+            page.wait_for_selector("#answer .title:text('Not a file we know')", timeout=5000)
+            check("check: the SHA-256 is worked out in the browser, and a file we do not know is said so",
+                  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" in page.inner_text("#hash"))
+            if mine:
+                page.goto(base + f"project.html?mine={name}", wait_until="networkidle")
+                check("my projects: the 'Tagged AI co-author' number is shown", "TAGGED AI CO-AUTHOR" in page.inner_text("#stats"))
+            page.goto(base + "project.html?p=" + busiest.replace("/", "%2F"), wait_until="networkidle")
+            heads = page.eval_on_selector_all("#news-groups h3", "hs => hs.map(h => h.textContent)")
+            check("project: 'What's new' uses craft-watch's plain groups", set(heads) <= {"New", "Fixed", "Faster", "Languages", "Other changes"})
             page.goto(base + "project.html", wait_until="networkidle")
             check("projects: one card per project", page.locator("#counters a").count() == len({i["project"] for i in data["items"]}))
             check("no script errors on any page", not errors)
