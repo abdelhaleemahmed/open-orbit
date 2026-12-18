@@ -245,6 +245,25 @@
             "include_index": true
           }
         ]
+      },
+      {
+        "name": "Early tutorials (2005–2007)",
+        "base": "https://abdelhaleemahmed.github.io/early-linux-tutorials/",
+        "topic": "Linux and Unix",
+        "format": "tutorial",
+        "rules": [
+          {
+            "match": "^c-programming/(index\\.html)?$",
+            "format": "tutorial",
+            "topic": "Programming and data formats",
+            "include_index": true
+          },
+          {
+            "match": "^installing-(centos|debian)/(index\\.html)?$",
+            "format": "tutorial",
+            "include_index": true
+          }
+        ]
       }
     ],
     "youtube": {
