@@ -28,5 +28,238 @@
     "interactive-tutorials",
     "Arabic-os-learning-platform",
     "C-Programming-Code"
-  ]
+  ],
+  "published": {
+    "topics": [
+      "Linux and Unix",
+      "Virtualization and provisioning",
+      "Storage and backup",
+      "Networking and telecom",
+      "Windows",
+      "Operating systems and Arabic computing",
+      "Programming and data formats",
+      "Electronics",
+      "Media tools",
+      "Open source and web tools"
+    ],
+    "sites": [
+      {
+        "name": "Linux Process States",
+        "base": "https://abdelhaleemahmed.github.io/linux-process-states/",
+        "topic": "Linux and Unix",
+        "format": "tutorial"
+      },
+      {
+        "name": "Interactive tutorials",
+        "base": "https://abdelhaleemahmed.github.io/interactive-tutorials/",
+        "topic": "Linux and Unix",
+        "format": "tutorial",
+        "rules": [
+          {
+            "match": "^(vim-mastery|yaml-vim)/(index\\.html)?$",
+            "format": "tutorial",
+            "include_index": true
+          },
+          {
+            "match": "^linux-environment/(DOCUMENTATION_INDEX|DOCUMENTATION_SUMMARY)\\.html$",
+            "format": "skip"
+          },
+          {
+            "match": "^linux-environment/.+\\.html$",
+            "format": "documentation"
+          }
+        ]
+      },
+      {
+        "name": "virtio-vbox",
+        "base": "https://abdelhaleemahmed.github.io/virtio-vbox/",
+        "topic": "Virtualization and provisioning",
+        "format": "documentation",
+        "rules": [
+          {
+            "match": "^(ar/)?background/",
+            "format": "tutorial"
+          }
+        ]
+      },
+      {
+        "name": "vmctl",
+        "base": "https://abdelhaleemahmed.github.io/vmctl/",
+        "topic": "Virtualization and provisioning",
+        "format": "documentation",
+        "rules": [
+          {
+            "match": "^docs/api/",
+            "format": "api"
+          }
+        ]
+      },
+      {
+        "name": "mhvtl-console",
+        "base": "https://abdelhaleemahmed.github.io/mhvtl-console/",
+        "topic": "Storage and backup",
+        "format": "documentation",
+        "rules": [
+          {
+            "match": "^api/html/",
+            "format": "api"
+          }
+        ]
+      },
+      {
+        "name": "Arabic OS learning platform",
+        "base": "https://abdelhaleemahmed.github.io/Arabic-os-learning-platform/",
+        "topic": "Operating systems and Arabic computing",
+        "format": "documentation",
+        "rules": [
+          {
+            "match": "^vm-tutorial\\.html$",
+            "format": "tutorial"
+          },
+          {
+            "match": "/user-guide/tools/[^/]+\\.html$",
+            "format": "tutorial"
+          }
+        ],
+        "exclude": [
+          "^interactive/",
+          "^gallery\\.html$",
+          "^images/",
+          "^documentation/source/"
+        ]
+      },
+      {
+        "name": "Documentation",
+        "base": "https://abdelhaleemahmed.github.io/documentation/",
+        "topic": "Programming and data formats",
+        "format": "tutorial"
+      },
+      {
+        "name": "Circuitpedia",
+        "base": "https://abdelhaleemahmed.github.io/circuitpedia/",
+        "topic": "Electronics",
+        "format": "tutorial",
+        "rules": [
+          {
+            "match": "^circuit-draw-docs\\.html$",
+            "format": "documentation"
+          }
+        ],
+        "exclude": [
+          "^about\\.html$",
+          "^learn(-ar)?(/|\\.html)"
+        ]
+      },
+      {
+        "name": "circuit-draw",
+        "base": "https://abdelhaleemahmed.github.io/circuit-draw/",
+        "topic": "Electronics",
+        "format": "documentation",
+        "rules": [
+          {
+            "match": "^tutorials/shared/printables/",
+            "format": "skip"
+          },
+          {
+            "match": "^tutorials/",
+            "format": "tutorial"
+          },
+          {
+            "match": "^apidocs/_build/html/(auto|core|editor|nets|router|solve)\\.html$",
+            "format": "api"
+          }
+        ],
+        "exclude": [
+          "^demo/",
+          "^editor\\.html$"
+        ]
+      },
+      {
+        "name": "slimv",
+        "base": "https://abdelhaleemahmed.github.io/slimv/",
+        "topic": "Media tools",
+        "format": "documentation",
+        "rules": [
+          {
+            "match": "^docs/(understanding-video-compression|using-the-igpu)\\.html$",
+            "format": "tutorial"
+          },
+          {
+            "match": "^docs/05-api\\.html$",
+            "format": "api"
+          }
+        ]
+      },
+      {
+        "name": "Blog",
+        "base": "https://abdelhaleemahmed.github.io/blog/",
+        "topic": "Open source and web tools",
+        "format": "post",
+        "only_rules": true,
+        "rules": [
+          {
+            "match": "^(ar/)?posts/hello/(index\\.html)?$",
+            "format": "skip",
+            "topic": "Open source and web tools"
+          },
+          {
+            "match": "^(ar/)?posts/linux-process-states/(index\\.html)?$",
+            "format": "post",
+            "topic": "Linux and Unix",
+            "include_index": true
+          },
+          {
+            "match": "^(ar/)?posts/virtio-vbox/(index\\.html)?$",
+            "format": "post",
+            "topic": "Virtualization and provisioning",
+            "include_index": true
+          },
+          {
+            "match": "^(ar/)?posts/vmctl(-four-hypervisors)?/(index\\.html)?$",
+            "format": "post",
+            "topic": "Virtualization and provisioning",
+            "include_index": true
+          },
+          {
+            "match": "^(ar/)?posts/mhvtl-console(-inside)?/(index\\.html)?$",
+            "format": "post",
+            "topic": "Storage and backup",
+            "include_index": true
+          },
+          {
+            "match": "^(ar/)?posts/circuit(-draw|pedia)/(index\\.html)?$",
+            "format": "post",
+            "topic": "Electronics",
+            "include_index": true
+          },
+          {
+            "match": "^(ar/)?posts/slimv/(index\\.html)?$",
+            "format": "post",
+            "topic": "Media tools",
+            "include_index": true
+          },
+          {
+            "match": "^(ar/)?posts/[^/]+/(index\\.html)?$",
+            "format": "post",
+            "topic": "Open source and web tools",
+            "include_index": true
+          }
+        ]
+      }
+    ],
+    "youtube": {
+      "channel": "https://www.youtube.com/@SystemArchaeology/videos",
+      "topic": "Storage and backup",
+      "rules": [
+        {
+          "match": "GNS3",
+          "topic": "Networking and telecom"
+        },
+        {
+          "match": "Wayfire|Compiz",
+          "topic": "Linux and Unix"
+        }
+      ]
+    }
+  }
 }

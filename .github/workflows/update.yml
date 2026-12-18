@@ -32,6 +32,13 @@ jobs:
           key: contributions-v1-${{ github.run_id }}
           restore-keys: contributions-v1-
 
+      # The last count of the owner's published work: it is recounted at most once a day.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: data/published.json
+          key: published-v1-${{ github.run_id }}
+          restore-keys: published-v1-
+
       - name: Run the tests
         run: python3 -m unittest discover -s tests -t .
 
@@ -46,11 +53,20 @@ jobs:
           path: data/contributions.json
           key: contributions-v1-${{ github.run_id }}
 
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always() && hashFiles('data/published.json') != ''
+        with:
+          path: data/published.json
+          key: published-v1-${{ github.run_id }}
+
       # The site gets the data through an artifact, not a commit.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: contributions
-          path: data/contributions.json
+          path: |
+            data/contributions.json
+            data/published.json
+          if-no-files-found: warn
           retention-days: 2
 
       - name: Commit the daily history file (only when it is new)

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Orbit · Published work</title>
+  <meta name="description" content="Every public tutorial, documentation and API page, blog post and video, counted by topic and by format, with links to each one.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/published.css">
+</head>
+<body>
+  <div class="page">
+    <header class="head">
+      <div class="brandrow"><a class="brand" href="index.html">OPEN<span> ORBIT</span></a></div>
+      <nav class="navrow" aria-label="Pages">
+        <a href="index.html">Contributions</a>
+        <a href="index.html?view=mine">My projects</a>
+        <a href="published.html" aria-current="page">Published work</a>
+      </nav>
+      <p class="sub">Every public tutorial, documentation and API page, blog post and video, counted by topic and by format. Each kind is counted on its own: they are never added together.</p>
+      <p id="status" class="status">Loading data…</p>
+    </header>
+
+    <p id="banner" class="banner" hidden></p>
+
+    <section class="panel" aria-labelledby="totals-title">
+      <h2 id="totals-title">The totals</h2>
+      <div id="totals" class="counters"></div>
+      <p id="cv-line" class="cv-line"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="topics-title">
+      <h2 id="topics-title">By topic</h2>
+      <div class="table-wrap"><table id="topics"></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="sites-title">
+      <h2 id="sites-title">By site</h2>
+      <div class="table-wrap"><table id="sites"></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="pages-title">
+      <h2 id="pages-title">Every page</h2>
+      <div class="filters">
+        <label>Format <select id="f-format"></select></label>
+        <label>Topic <select id="f-topic"></select></label>
+      </div>
+      <ul id="pages" class="items"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="videos-title">
+      <h2 id="videos-title">Videos</h2>
+      <ul id="videos" class="items"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="rules-title">
+      <h2 id="rules-title">How it is counted</h2>
+      <ul class="list">
+        <li>Only public, live pages of the owner's sites are counted, once a day. Drafts, local books and paid editions are not.</li>
+        <li>A page counts once whatever its language: an English page and its Arabic translation are one page.</li>
+        <li>A page needs at least 150 words of its own text. Index and hub pages, search, glossaries, lists, changelogs, tags and categories do not count.</li>
+        <li><strong>Tutorial</strong> pages teach a subject; <strong>documentation</strong> pages explain the owner's own tools; <strong>API</strong> pages are the generated reference and source listings of those tools; <strong>posts</strong> are the blog's.</li>
+        <li>Each site has a topic and a default kind, and rules for its exceptions; nothing is guessed. Videos are counted with their length.</li>
+      </ul>
+    </section>
+
+    <footer id="foot" class="section foot"></footer>
+  </div>
+  <script type="module" src="js/published.js"></script>
+</body>
+</html>

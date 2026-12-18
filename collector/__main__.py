@@ -12,7 +12,7 @@ import json
 import os
 import sys
 
-from . import bugzilla, github, manual, redmine, repos
+from . import bugzilla, github, manual, published, redmine, repos
 from .store import last_good, read_json, write_atomic, write_history
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,10 +93,45 @@ def run(config, now=None, out_path=OUT, data_dir=DATA, log=print):
     return 0
 
 
+PUBLISHED = os.path.join(DATA, "published.json")
+PUBLISHED_EVERY = dt.timedelta(hours=20)   # once a day: the owner's sites change rarely
+
+
+def run_published(config, now=None, out_path=PUBLISHED, log=print, collect=None, force=False):
+    """Count the owner's published work, at most once a day; returns True when the file was written.
+
+    Kept apart from the contributions: a crawl that fails can never stop them being published.
+    """
+    cfg = config.get("published")
+    if not cfg:
+        return False
+    now = now or dt.datetime.now(dt.timezone.utc)
+    previous = read_json(out_path, {})
+    last = previous.get("generated_at")
+    if last and not force:
+        age = now - dt.datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        if age < PUBLISHED_EVERY:
+            log(f"published work: counted {age} ago, not again yet")
+            return False
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        data = (collect or published.collect)(cfg, previous, stamp, log=log)
+    except Exception as e:  # never let this stop the contributions
+        log(f"FAIL  published work: {e} (kept the last file)")
+        return False
+    write_atomic(out_path, data)
+    t = data["summary"]["totals"]
+    log(f"wrote {out_path}: {t['tutorial']} tutorial, {t['documentation']} documentation, "
+        f"{t['api']} API pages, {t['post']} posts, {t['videos']} videos")
+    return True
+
+
 def main():
     with open(os.path.join(ROOT, "collector", "config.json"), encoding="utf-8") as f:
         config = json.load(f)
-    return run(config)
+    status = run(config)
+    run_published(config, force=os.environ.get("PUBLISHED_FORCE") == "1")
+    return status
 
 
 if __name__ == "__main__":

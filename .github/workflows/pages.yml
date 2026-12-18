@@ -48,6 +48,7 @@ jobs:
           mkdir -p _site/data
           cp -R site/. _site/
           cp data/contributions.json _site/data/
+          if [ -f data/published.json ]; then cp data/published.json _site/data/; fi
           if [ -d data/history ]; then cp -R data/history _site/data/; fi
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
