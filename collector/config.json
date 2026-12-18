@@ -277,6 +277,10 @@
         {
           "match": "Wayfire|Compiz",
           "topic": "Linux and Unix"
+        },
+        {
+          "match": "CentOS|Ubuntu|openSUSE",
+          "topic": "Linux and Unix"
         }
       ]
     }
