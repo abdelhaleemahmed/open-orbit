@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-23",
+ "total": 70,
+ "by_tracker": {
+  "redmine": 13,
+  "github": 56,
+  "mail": 1
+ },
+ "by_state": {
+  "closed": 22,
+  "merged": 14,
+  "open": 34
+ },
+ "by_waiting_on": {
+  "nobody": 36,
+  "reviewers": 16,
+  "maintainers": 16,
+  "author": 2
+ },
+ "projects": 22
+}
